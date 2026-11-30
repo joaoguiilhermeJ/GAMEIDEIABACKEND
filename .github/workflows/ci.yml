@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: spaw_test
+          POSTGRES_USER: spaw_test
+          POSTGRES_PASSWORD: spaw_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U spaw_test -d spaw_test"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run prisma:validate
+      - run: npm run prisma:generate
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run test:e2e
+      - run: npm run test:integration
+      - run: npm run build

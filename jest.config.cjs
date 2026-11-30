@@ -1,0 +1,24 @@
+module.exports = {
+  testEnvironment: 'node',
+  transform: {
+    '^.+\\.ts$': [
+      'ts-jest',
+      {
+        tsconfig: {
+          module: 'CommonJS',
+          moduleResolution: 'Node10',
+          isolatedModules: true,
+        },
+      },
+    ],
+  },
+  moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
+  testMatch: ['**/*.unit.spec.ts', '**/*.e2e.spec.ts'],
+  collectCoverageFrom: [
+    'src/config/**/*.ts',
+    'src/modules/auth/*.service.ts',
+    'src/modules/health/*.controller.ts',
+    'src/infrastructure/storage/*.ts',
+  ],
+  coverageReporters: ['text', 'lcov'],
+};
