@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
+import testDatabaseUrl from '../scripts/test-database-url.cjs';
 import { Environment } from '../src/config/environment';
 import { PrismaService } from '../src/database/prisma.service';
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
-if (!databaseUrl) throw new Error('Execute npm run test:integration.');
+const databaseUrl = testDatabaseUrl(process.env.TEST_DATABASE_URL);
 
 const prisma = new PrismaService(
   new ConfigService<Environment, true>({
@@ -84,7 +84,10 @@ it.each(['UPDATE', 'COMPLAINT', 'IDEA'] as const)(
         VALUES (${user.id}::uuid, ${category}::"PostCategory", 'Título', 'Conteúdo')
       `;
       }),
-    ).rejects.toMatchObject({ code: 'P2010', meta: { code: '23514' } });
+    ).rejects.toMatchObject({
+      code: 'P2010',
+      meta: { driverAdapterError: { cause: { originalCode: '23514' } } },
+    });
   },
 );
 
