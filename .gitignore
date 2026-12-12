@@ -1,8 +1,44 @@
+# Dependências, build e cliente Prisma
 node_modules/
-dist/
-coverage/
-src/generated/
+/dist/
+/src/generated/prisma/
+*.tsbuildinfo
+.eslintcache
+/.cache/
+
+# Ambiente e credenciais locais
 .env
 .env.*
 !.env.example
-*.tsbuildinfo
+/.aws/credentials
+/.codex/auth.json
+*.key
+*.p12
+*.pfx
+*private*.pem
+
+# Logs e temporários
+*.log
+*.log.[0-9]*
+*.log.gz
+*.tmp
+*.swp
+*.swo
+*~
+/tmp/
+/uploads/tmp/
+
+# Relatórios e caches de testes
+/coverage/
+/.nyc_output/
+/test-results/
+/junit.xml
+/.jest-cache/
+
+# Preferências locais do editor e do sistema
+/.vscode/settings.json
+/.vscode/*.local.json
+/.idea/workspace.xml
+/.idea/shelf/
+.DS_Store
+Thumbs.db
