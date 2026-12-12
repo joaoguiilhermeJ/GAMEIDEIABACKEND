@@ -14,6 +14,7 @@ export interface Environment {
   CORS_ORIGINS: string[];
   DATABASE_URL: string;
   JWT_SECRET: string;
+  RAWG_API_KEY: string | null;
   cloudinary: CloudinaryEnvironment | null;
 }
 
@@ -119,6 +120,10 @@ export function validateEnvironment(
     CORS_ORIGINS: origins,
     DATABASE_URL: databaseUrl,
     JWT_SECRET: jwtSecret,
+    RAWG_API_KEY:
+      typeof input.RAWG_API_KEY === 'string'
+        ? input.RAWG_API_KEY.trim() || null
+        : null,
     cloudinary: validateCloudinary(input),
   };
 }
