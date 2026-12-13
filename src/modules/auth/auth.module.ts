@@ -2,10 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { Environment } from '../../config/environment';
+import { PrismaModule } from '../../database/prisma.module';
+import { AuthController } from './auth.controller';
+import { RegisterService } from './register.service';
 import { PasswordService } from './password.service';
 
 @Module({
   imports: [
+    PrismaModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Environment, true>) => ({
@@ -15,7 +19,8 @@ import { PasswordService } from './password.service';
       }),
     }),
   ],
-  providers: [PasswordService],
+  controllers: [AuthController],
+  providers: [PasswordService, RegisterService],
   exports: [JwtModule, PasswordService],
 })
 export class AuthModule {}
