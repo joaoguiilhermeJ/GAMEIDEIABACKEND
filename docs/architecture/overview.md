@@ -13,7 +13,7 @@ Comece com controller, DTO e service. Isole consultas quando sua complexidade ou
 
 | Módulo         | Responsabilidade                                                 |
 | -------------- | ---------------------------------------------------------------- |
-| `auth`         | JWT e hash disponíveis. Cadastro, login e guards planejados.     |
+| `auth`         | Cadastro de `PLAYER` com Argon2id. Login e guards planejados.    |
 | `users`        | Identidade e dados de conta.                                     |
 | `developers`   | Perfil especializado.                                            |
 | `games`        | Jogos independentes e referências externas.                      |
