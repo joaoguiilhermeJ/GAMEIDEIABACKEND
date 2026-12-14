@@ -13,7 +13,7 @@ Comece com controller, DTO e service. Isole consultas quando sua complexidade ou
 
 | Módulo         | Responsabilidade                                                 |
 | -------------- | ---------------------------------------------------------------- |
-| `auth`         | Cadastro de `PLAYER` com Argon2id. Login e guards planejados.    |
+| `auth`         | Cadastro de `PLAYER` e login com Argon2id e JWT HS256.           |
 | `users`        | Identidade e dados de conta.                                     |
 | `developers`   | Perfil especializado.                                            |
 | `games`        | Jogos independentes e referências externas.                      |
@@ -25,6 +25,6 @@ Comece com controller, DTO e service. Isole consultas quando sua complexidade ou
 
 Crie os diretórios de cada módulo planejado ao implementar seu primeiro caso de uso. Swagger e configuração HTTP ficam no bootstrap compartilhado pelos testes E2E. Erros retornam `statusCode`, `message` e, para validação, `details` com códigos por campo. Para endpoints paginados, use `items` e `pagination` com `page` de base 1, `pageSize`, `totalItems` e `totalPages`.
 
-Helmet e CORS são globais. O rate limit em memória é de 120 chamadas por minuto por cliente e rota. Atrás de proxy, configure confiança apenas nos saltos conhecidos antes de passar a identificar clientes por cabeçalhos encaminhados. Para login, defina limites específicos e testes de abuso quando a rota existir.
+Helmet e CORS são globais. Cada instância limita as requisições em memória por IP e rota a 120 por minuto, com limite específico de 10 por minuto no login. Atrás de proxy, configure confiança apenas nos saltos conhecidos antes de passar a identificar clientes por cabeçalhos encaminhados.
 
 O módulo compartilhado de armazenamento valida e envia avatares e capas para o Cloudinary. Os módulos de negócio coordenam a autorização e a troca da referência no Neon. Consulte o [guia de upload](../storage.md).
