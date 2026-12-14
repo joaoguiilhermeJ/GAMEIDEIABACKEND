@@ -1,19 +1,24 @@
 import {
   Body,
   Controller,
+  Get,
   Header,
   HttpCode,
   HttpStatus,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
+  ApiBearerAuth,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { JwtAuthGuard, type AuthenticatedRequest } from './jwt-auth.guard';
 import { LoginDto, LoginResponseDto } from './login.dto';
 import { LoginService } from './login.service';
 import { RegisterDto, RegisteredUserDto } from './register.dto';
@@ -26,6 +31,42 @@ export class AuthController {
     private readonly registration: RegisterService,
     private readonly authentication: LoginService,
   ) {}
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Consulta os dados atuais do usuário autenticado',
+    description:
+      'Use o accessToken do login. Exemplo: GET /api/v1/auth/me com Authorization: Bearer <accessToken>. No Swagger, informe apenas o token em Authorize.',
+  })
+  @ApiOkResponse({
+    description: 'Conta correspondente ao JWT.',
+    headers: {
+      'Cache-Control': { schema: { type: 'string', enum: ['no-store'] } },
+    },
+    schema: {
+      type: 'object',
+      required: ['id', 'name', 'email', 'role'],
+      additionalProperties: false,
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        name: { type: 'string', example: 'Ana' },
+        email: { type: 'string', format: 'email', example: 'ana@example.org' },
+        role: { type: 'string', enum: ['PLAYER', 'DEVELOPER'] },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description:
+      'Credencial ausente, ambígua, inválida ou expirada, ou conta inexistente.',
+    example: { statusCode: 401, message: 'Unauthorized' },
+  })
+  me(@Req() request: AuthenticatedRequest) {
+    return request.user;
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
