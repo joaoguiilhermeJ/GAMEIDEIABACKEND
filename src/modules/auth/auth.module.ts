@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { Environment } from '../../config/environment';
 import { PrismaModule } from '../../database/prisma.module';
 import { AuthController } from './auth.controller';
+import { JwtAuthGuard } from './jwt-auth.guard';
 import { ACCESS_TOKEN_TTL_SECONDS, LoginService } from './login.service';
 import { RegisterService } from './register.service';
 import { PasswordService } from './password.service';
@@ -24,7 +25,7 @@ import { PasswordService } from './password.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [PasswordService, RegisterService, LoginService],
-  exports: [JwtModule, PasswordService],
+  providers: [PasswordService, RegisterService, LoginService, JwtAuthGuard],
+  exports: [JwtModule, PasswordService, JwtAuthGuard],
 })
 export class AuthModule {}
