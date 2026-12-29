@@ -8,6 +8,7 @@ Back-end NestJS do protótipo acadêmico Spaw Ideias.
 - [Estado atual](docs/STATUS.md)
 - [Fluxo de desenvolvimento](docs/development-workflow.md)
 - [Diagramas](docs/diagrams/README.md)
+- [Publicação no Render com Neon](docs/render.md)
 
 ## PostgreSQL local
 

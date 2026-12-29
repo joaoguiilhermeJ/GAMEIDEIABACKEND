@@ -1,6 +1,14 @@
 # Estado atual
 
-Verificação local em 28 de dezembro de 2026 na branch `feature/developer-profiles`, criada a partir de `main` em `ae66a7f` após a integração do [PR #3](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/3).
+Verificação local em 28 de dezembro de 2026 na branch `chore/render-deploy`, criada de `origin/main` em `9e4ebec` após o [PR #4](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/4).
+
+## Preparação do Render
+
+O [Blueprint](../render.yaml) passou pela leitura local de YAML, pela validação local com `jsonschema` contra o [schema oficial do Render](https://render.com/schema/render.yaml.json) e por revisão estática de código e segurança. O [guia de publicação](render.md) registra os passos futuros e as diferenças encontradas nos contratos do front-end. A revisão do schema e da migration confirmou sete tabelas, dez chaves estrangeiras e quatro CHECKs.
+
+Em cópia limpa de `9e4ebec` sem `.env`, com Node 22.22.2 e npm 10.9.7, passaram `npm ci --include=dev` com cache offline e os scripts `prisma:validate`, `prisma:generate`, `build`, `lint`, `typecheck`, `format:check`, `test:unit` (63), `test:e2e` (91) e `test:coverage` (86,69% das linhas). A geração do Prisma 7.10.1 precisou de acesso a `binaries.prisma.sh`.
+
+Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a saúde retornou 200 e a documentação Swagger retornou 404. A origem permitida recebeu CORS, a outra ficou sem o cabeçalho e o preflight de PATCH retornou 204. Nenhum banco foi criado ou acessado nesta verificação. Ficaram pendentes a integração com PostgreSQL, a validação no Render e a publicação. Não foram executadas migrations.
 
 ## Implementado no checkout
 
