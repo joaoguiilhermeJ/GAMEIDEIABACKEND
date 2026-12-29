@@ -6,7 +6,9 @@ A migration aplica unicidade de e-mail, unicidade do par de identificadores exte
 
 Ao remover uma publicação, os comentários e curtidas associados são removidos em cascata. Jogos e autores com conteúdo associado têm exclusão restrita. Remover um perfil desvincula seu identificador dos jogos. As operações de exclusão devem ser definidas nos casos de uso antes de expor rotas.
 
-A aplicação deve garantir papel DEVELOPER para criação de perfil e cadastro de jogo próprio, autorização por proprietário e normalização de e-mail. A exportação futura deve selecionar campos públicos explicitamente e neutralizar células interpretadas como fórmulas, incluindo prefixos `=`, `+`, `-`, `@`, tabulação e quebras de linha. Teste também o escaping CSV de aspas e delimitadores.
+A chave primária `developer_profiles.user_id` referencia `users.id` com exclusão em cascata e limita cada conta a um perfil. O serviço atualiza o papel para `DEVELOPER` e insere o perfil na mesma transação Prisma. Uma falha desfaz ambas as operações. A violação de unicidade (`P2002`) gera `409`, inclusive sob concorrência. A correspondência entre papel e perfil depende da aplicação e pode ser violada por escritas diretas no banco.
+
+O cadastro futuro de jogos próprios exigirá papel `DEVELOPER` e autorização por proprietário. A aplicação normaliza o e-mail no cadastro da conta. A exportação futura deve selecionar campos públicos explicitamente e neutralizar células interpretadas como fórmulas, incluindo prefixos `=`, `+`, `-`, `@`, tabulação e quebras de linha. Teste também o escaping CSV de aspas e delimitadores.
 
 ## PostgreSQL local
 

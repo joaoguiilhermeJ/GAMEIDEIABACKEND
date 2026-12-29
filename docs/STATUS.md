@@ -1,6 +1,6 @@
 # Estado atual
 
-Verificação local em 14 de dezembro de 2026 na branch `feature/auth-guard`, criada a partir de `main` em `83ac43d` após a integração do [PR #2](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/2).
+Verificação local em 28 de dezembro de 2026 na branch `feature/developer-profiles`, criada a partir de `main` em `ae66a7f` após a integração do [PR #3](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/3).
 
 ## Implementado no checkout
 
@@ -9,14 +9,29 @@ Verificação local em 14 de dezembro de 2026 na branch `feature/auth-guard`, cr
 - Configuração de ambiente, Helmet, CORS por origem configurada, validação de entradas, filtro de erros e rate limit global estão ligados à aplicação. Há um tipo compartilhado para respostas paginadas.
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
-- `GET /api/v1/auth/me` exige um JWT Bearer e retorna somente `id`, `name`, `email` e `role` da conta atual. A autorização por papel e propriedade permanece pendente.
+- `GET /api/v1/auth/me` exige um JWT Bearer e retorna somente `id`, `name`, `email` e `role` da conta atual.
+- O módulo `developers` permite criar, consultar e editar o [próprio perfil](REQUIREMENTS.md#perfil-de-desenvolvedor). A criação promove a conta a `DEVELOPER`.
 - O schema e a migration inicial definem sete tabelas, com chaves, relações e restrições descritas no [guia de banco](database.md). A presença da migration no Git atesta sua definição.
 - O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados. A integração existe como módulo isolado, sem importação no `AppModule` ou em módulo de negócio ativo. As rotas e a troca de referências continuam planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
 
+## Verificação do perfil de desenvolvedor (etapa 3.4)
+
+### Verificação de 15/12/2026
+
+Revisão, segurança e QA aprovaram a implementação local. A integração em PostgreSQL temporário `spaw_test` confirmou que duas criações concorrentes geram um `201` e um `409`. Com o mesmo JWT, `/api/v1/auth/me` retornou `DEVELOPER`. O teste também confirmou o isolamento entre contas e a reversão da promoção em caso de conflito na inserção. Após a limpeza, `users` e `developer_profiles` ficaram vazias.
+
+Com Node 22.22.2, passaram `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run prisma:validate`, `npm run prisma:generate`, `npm run build` e `git diff --check`. Passaram 166 testes em `npm run test:unit` (63), `npm run test:e2e` (91) e `npm run test:integration` (12). O comando `npm run test:coverage` registrou 86,69% das linhas do conjunto medido. Em `DevelopersService`, a cobertura foi de 95,83% das linhas e 92,85% dos ramos. O comando `npm audit --omit=dev` encontrou zero vulnerabilidades.
+
+### Revalidação para publicação em 28/12/2026
+
+A revisão independente e a auditoria estática aprovaram o código. Com Node 22.22.2, passaram `npm run lint`, `npm run format:check`, `npm run prisma:validate` e `npm run prisma:generate`. Os 166 testes passaram, com 63 unitários, 91 E2E e 12 de integração em PostgreSQL temporário `spaw_test`. A cobertura de linhas foi de 86,69%.
+
+O comando `npm audit --omit=dev` reportou duas ocorrências de gravidade alta associadas ao [alerta de mysql2](https://github.com/advisories/GHSA-f763-mv98-7rv9), dependência transitiva do Prisma. A atualização sugerida para Prisma 8 está fora do escopo da etapa 3.4 e permanece pendente.
+
 ## Verificação da identidade autenticada (etapa 3.3)
 
-Somente `GET /api/v1/auth/me` usa o `JwtAuthGuard`. A revisão e a auditoria de segurança aprovaram a implementação local. Os testes cobrem cabeçalhos duplicados, assinatura, algoritmo, expiração, claims e tentativas de substituir a identidade por outros dados da requisição. A integração HTTP confirmou cadastro, login, consulta com sucesso e rejeição do mesmo token com `401` após remover a conta de teste. O PostgreSQL local temporário `spaw_test` ficou com zero usuários após o rollback.
+Na etapa 3.3, somente `GET /api/v1/auth/me` usava o `JwtAuthGuard`. A revisão e a auditoria de segurança aprovaram a implementação local. Os testes cobrem cabeçalhos duplicados, assinatura, algoritmo, expiração, claims e tentativas de substituir a identidade por outros dados da requisição. A integração HTTP confirmou cadastro, login, consulta com sucesso e rejeição do mesmo token com `401` após remover a conta de teste. O PostgreSQL local temporário `spaw_test` ficou com zero usuários após o rollback.
 
 Na revalidação para publicação com Node 22.22.2 e npm 10.9.7, passaram `npm ci`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run prisma:validate`, `npm run prisma:generate`, `npm run build` e `git diff --check`. Passaram 132 testes em `npm run test:unit` (48), `npm run test:e2e` (73) e `npm run test:integration` (11). O comando `npm run test:coverage` registrou 85,47% das linhas do conjunto medido e, no guard, 100% das linhas e 84,21% dos ramos. O comando `npm audit --omit=dev` encontrou zero vulnerabilidades.
 
@@ -86,11 +101,11 @@ Com Node 22.22.2 e Prisma 7.8.0, passaram `npm run prisma:validate`, `npm run li
 
 ## Lacunas e divergências
 
-| Evidência                                                                                                                                                          | Consequência                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Os objetivos acadêmicos incluem recomendações por preferências e redirecionamento de ideias repetidas. O schema e a API ainda carecem dessas capacidades.          | Definições funcionais e implementação pendentes.                                                                                                            |
-| A arquitetura e os guias descrevem módulos de negócio, exportação e troca de imagens. Os controllers cobrem saúde, cadastro, login, identidade e pesquisa externa. | Tratar as capacidades descritas como planejadas e conferir os [requisitos](REQUIREMENTS.md).                                                                |
-| O plano Cloudinary prevê `avatar_public_id` e `image_public_id`. A migration inicial e o schema atual possuem os campos de URL.                                    | A persistência de identificadores e a limpeza associada à substituição dependem de implementação futura.                                                    |
-| O PDF alterna entre “Spaw Ideia”, “Spaw Ideias” e “Spawn Ideias”.                                                                                                  | A documentação do back-end usa “Spaw Ideias”, conforme o nome adotado na API.                                                                               |
-| O ADR 001 registra a branch principal como questão em aberto no ambiente de origem.                                                                                | Este checkout confirmou `main`.                                                                                                                             |
-| A pasta de diagramas continha apenas o índice.                                                                                                                     | O [DER de referência](diagrams/DER.md) documenta o modelo atual e a extensão prevista para Cloudinary. A revisão acadêmica do artefato permanece em aberto. |
+| Evidência                                                                                                                                                                  | Consequência                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Os objetivos acadêmicos incluem recomendações por preferências e redirecionamento de ideias repetidas. O schema e a API ainda carecem dessas capacidades.                  | Definições funcionais e implementação pendentes.                                                                                                            |
+| A arquitetura e os guias descrevem módulos de negócio, exportação e troca de imagens. Os controllers cobrem saúde, cadastro, login, identidade, perfis e pesquisa externa. | Tratar as capacidades descritas como planejadas e conferir os [requisitos](REQUIREMENTS.md).                                                                |
+| O plano Cloudinary prevê `avatar_public_id` e `image_public_id`. A migration inicial e o schema atual possuem os campos de URL.                                            | A persistência de identificadores e a limpeza associada à substituição dependem de implementação futura.                                                    |
+| O PDF alterna entre “Spaw Ideia”, “Spaw Ideias” e “Spawn Ideias”.                                                                                                          | A documentação do back-end usa “Spaw Ideias”, conforme o nome adotado na API.                                                                               |
+| O ADR 001 registra a branch principal como questão em aberto no ambiente de origem.                                                                                        | Este checkout confirmou `main`.                                                                                                                             |
+| A pasta de diagramas continha apenas o índice.                                                                                                                             | O [DER de referência](diagrams/DER.md) documenta o modelo atual e a extensão prevista para Cloudinary. A revisão acadêmica do artefato permanece em aberto. |
