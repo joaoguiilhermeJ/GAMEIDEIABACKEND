@@ -18,6 +18,7 @@ module.exports = {
     'src/config/**/*.ts',
     'src/modules/auth/*.service.ts',
     'src/modules/auth/*.guard.ts',
+    'src/modules/developers/*.service.ts',
     'src/modules/health/*.controller.ts',
     'src/infrastructure/storage/*.ts',
   ],
