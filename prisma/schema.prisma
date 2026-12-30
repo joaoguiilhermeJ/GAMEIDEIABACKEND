@@ -33,17 +33,19 @@ model User {
   comments         Comment[]
   postLikes        PostLike[]
   commentLikes     CommentLike[]
+  following        DeveloperFollow[]
 
   @@map("users")
 }
 
 model DeveloperProfile {
-  userId     String  @id @map("user_id") @db.Uuid
+  userId     String            @id @map("user_id") @db.Uuid
   bio        String?
-  avatarUrl  String? @map("avatar_url")
-  websiteUrl String? @map("website_url")
-  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarUrl  String?           @map("avatar_url")
+  websiteUrl String?           @map("website_url")
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   games      Game[]
+  followers  DeveloperFollow[]
 
   @@map("developer_profiles")
 }
@@ -124,4 +126,17 @@ model CommentLike {
   @@id([userId, commentId])
   @@index([commentId])
   @@map("comment_likes")
+}
+
+model DeveloperFollow {
+  followerId  String           @map("follower_id") @db.Uuid
+  developerId String           @map("developer_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  follower    User             @relation(fields: [followerId], references: [id], onDelete: Cascade)
+  developer   DeveloperProfile @relation(fields: [developerId], references: [userId], onDelete: Cascade)
+
+  @@id([followerId, developerId])
+  @@index([developerId, createdAt, followerId])
+  @@index([followerId, createdAt, developerId])
+  @@map("developer_follows")
 }

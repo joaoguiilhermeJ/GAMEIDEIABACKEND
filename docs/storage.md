@@ -1,6 +1,6 @@
 # Upload de imagens
 
-O Cloudinary entrega imagens por HTTPS e fornece um identificador para exclusão. A API usa o SDK oficial para uploads assinados no servidor. O Neon guarda apenas as referências. Os módulos de desenvolvedores e jogos importarão `StorageModule` para usar `StorageService`.
+O Cloudinary entrega imagens por HTTPS e fornece um identificador para exclusão. A API usa o SDK oficial para uploads assinados no servidor. PostgreSQL guarda apenas as referências. O `AvatarsModule` importa `StorageModule` para a foto pessoal da conta; upload de logo do desenvolvedor e capa de jogo permanece planejado.
 
 ## Configuração
 
@@ -12,12 +12,37 @@ Mantenha as credenciais no servidor. O SDK recebe metadados e opções definidos
 
 | Uso                       | Entrada e saída             |
 | ------------------------- | --------------------------- |
-| Avatar de desenvolvedor   | Até 2 MiB (2.097.152 bytes) |
+| Foto pessoal da conta     | Até 2 MiB (2.097.152 bytes) |
 | Capa de jogo independente | Até 5 MiB (5.242.880 bytes) |
 
 O serviço recebe um buffer e o MIME declarado. Checa tamanho e assinatura, confirma o formato por decodificação e exige MIME correspondente a JPEG, PNG ou WebP. O decodificador tem limite de 12 milhões de pixels. Imagens identificadas como multiquadro são rejeitadas. O reprocessamento aplica a orientação, remove metadados e exporta WebP. O resultado também precisa respeitar o teto em bytes. O SDK envia em memória com `resource_type=image`, sem sobrescrever arquivos anteriores. Cada imagem recebe um UUID no namespace da aplicação e da finalidade. URLs externas de jogos permanecem nos campos atuais.
 
-## Contrato HTTP planejado
+## Foto pessoal — contrato ativo da etapa 3.9
+
+Todas as rotas exigem JWT válido de `PLAYER` ou `DEVELOPER` e selecionam exclusivamente a conta autenticada. A foto pessoal é independente da imagem/logo em `developer_profiles.avatar_url`.
+
+| Rota                             | Resultado `200`                                         |
+| -------------------------------- | ------------------------------------------------------- |
+| `GET /api/v1/users/me/avatar`    | Retorna `{ avatarUrl }`, com `Cache-Control: no-store`. |
+| `PUT /api/v1/users/me/avatar`    | Substitui a foto e retorna `{ avatarUrl }`.             |
+| `DELETE /api/v1/users/me/avatar` | Limpa a referência e retorna `{ avatarUrl: null }`.     |
+
+O upload recebe `multipart/form-data` com exatamente um arquivo `photo`, sem campos textuais, até 2 MiB, em JPEG, PNG ou WebP. O parser limita arquivos, campos, partes e tamanho; autenticação e limite de dez uploads por minuto por IP atuam antes de processar a imagem. `DELETE` aceita corpo ausente ou `{}` e rejeita campos extras. Identificadores de limpeza nunca são aceitos do cliente nem expostos na resposta.
+
+As respostas de erro são `400` para multipart/entrada inválida, `401` para JWT ausente/inválido ou conta removida antes do guard, `404` se a conta desaparecer após a autenticação, `409` para troca concorrente, `413` para tamanho excessivo, `415` para conteúdo/MIME inválido, `429` para rate limit, `502` para falha de upload e `503` para armazenamento desabilitado. JPEG/PNG/WebP válidos são normalizados para WebP pelo serviço compartilhado.
+
+```bash
+curl --request PUT \
+  --header "Authorization: Bearer ${USER_TOKEN}" \
+  --form 'photo=@avatar.png;type=image/png' \
+  http://127.0.0.1:3000/api/v1/users/me/avatar
+```
+
+URL e identificador são gravados juntos em `users.avatar_url` e `users.avatar_public_id`, condicionando a escrita à referência observada. Após confirmação, o serviço tenta remover somente o ativo anterior gerenciado. Se perder a disputa, limpa somente o upload desta operação e responde `409`. URLs externas são desvinculadas sem excluir arquivos externos. Uma falha de limpeza após confirmação mantém a nova referência funcional.
+
+Se a escrita lançar uma exceção e a confirmação for incerta, o comportamento recuperado preserva os arquivos. Isso pode deixar um upload órfão; não há reconciliação automática nesta etapa. Cloudinary é simulado nos testes automatizados. O usuário informou que já validou a autenticação real do Cloudinary e o upload de avatar pela API; essa validação manual não foi repetida pela equipe na preparação da publicação.
+
+## Logo e capa — contrato planejado
 
 | Rota                                 | Autorização                                                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -26,16 +51,7 @@ O serviço recebe um buffer e o MIME declarado. Checa tamanho e assinatura, conf
 
 As duas rotas usarão `multipart/form-data` com um campo binário `image`. A camada HTTP deverá exigir exatamente um arquivo, limitar quantidade de partes e bytes no parser e aplicar rate limit específico antes de processar a imagem. Faça as verificações de papel e propriedade antes de decodificar ou contatar o Cloudinary. No Swagger, documente o campo, os limites, os MIME aceitos e as respostas 400 para multipart inválido, 401/403/404 para acesso, 409 para atualização concorrente, 413 para tamanho, 415 para conteúdo, 429 para rate limit e 502/503 para indisponibilidade de armazenamento.
 
-Os endpoints não estão ativos nesta etapa. Após a implementação, use uma conta de desenvolvimento e um JWT de desenvolvedor. Para o avatar, por exemplo:
-
-```bash
-curl --request PATCH \
-  --header "Authorization: Bearer ${DEV_TOKEN}" \
-  --form 'image=@avatar.png;type=image/png' \
-  http://127.0.0.1:3000/api/v1/developers/me/avatar
-```
-
-Para a capa, troque a rota por `/api/v1/games/<id>/cover` e use um jogo independente da conta autenticada. Execute os testes locais de configuração, normalização e armazenamento com `npm run test:unit`.
+Esses dois endpoints ainda não estão ativos. Eles representam logo do perfil e capa, sem substituir o contrato de foto pessoal acima. A implementação futura exige conta de desenvolvedor e autorização por proprietário antes do processamento.
 
 ## Persistência e substituição planejadas
 
