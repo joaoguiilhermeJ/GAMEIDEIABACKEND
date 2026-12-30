@@ -21,6 +21,8 @@ module.exports = {
     'src/modules/developers/*.service.ts',
     'src/modules/games/*.service.ts',
     'src/modules/posts/*.service.ts',
+    'src/modules/interactions/*.service.ts',
+    'src/modules/interactions/*.guard.ts',
     'src/modules/games/rawg.{client,resolver}.ts',
     'src/modules/health/*.controller.ts',
     'src/infrastructure/storage/*.ts',
