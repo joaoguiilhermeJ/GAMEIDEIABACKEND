@@ -10,6 +10,10 @@ A chave primária `developer_profiles.user_id` referencia `users.id` com exclus�
 
 O [cadastro de jogos próprios](games.md) exige papel `DEVELOPER` e autorização por proprietário; a exclusão com publicações vinculadas retorna `409` por meio da FK restritiva existente. A aplicação normaliza o e-mail no cadastro da conta. A exportação futura deve selecionar campos públicos explicitamente e neutralizar células interpretadas como fórmulas, incluindo prefixos `=`, `+`, `-`, `@`, tabulação e quebras de linha. Teste também o escaping CSV de aspas e delimitadores.
 
+## Pré-requisito de autor público nas publicações
+
+A integração das etapas 3.5/3.6 versiona a migration incremental existente `20261229000200_user_avatar`: adiciona `users.avatar_url` e `users.avatar_public_id`, ambos opcionais, e preserva o CHECK `users_avatar_reference_check` (identificador preenchido exige URL). O schema Prisma inclui os dois campos. `PostsService` seleciona apenas a URL para o autor público; o identificador de limpeza não é exposto. Os endpoints de avatares não fazem parte desta integração. Versionar o SQL não o aplica ao Neon nem a outro banco persistente.
+
 ## PostgreSQL local
 
 Use o Node indicado em `.nvmrc`. No `.env` ignorado pelo Git, configure `DATABASE_URL` (API) e `DATABASE_URL_UNPOOLED` (CLI Prisma) para o mesmo `spaw_dev` local. Configure `TEST_DATABASE_URL` para `spaw_test` dedicado. No Fedora, confira a porta 5432 e verifique se variáveis exportadas no shell apontam para os destinos pretendidos.

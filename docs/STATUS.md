@@ -14,6 +14,7 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 
 - `GET /api/v1/health` retorna `{"status":"ok"}` e verifica liveness do processo. Swagger é configurado em `/api/v1/docs` no ambiente de desenvolvimento.
 - `GET /api/v1/games/search?q=minecraft` consulta a [RAWG](rawg.md) sem persistência. A primeira página traz até dez itens. O [catálogo local](games.md) oferece CRUD de jogos próprios, consulta pública paginada e resolução RAWG sob demanda para reutilização por publicações.
+- O [módulo de publicações — etapa 3.6](posts.md) oferece criação de IDEA/UPDATE/COMPLAINT, feed e detalhes públicos, consulta de publicações próprias e edição/exclusão por autor. Reutiliza o resolver RAWG da etapa 3.5, com filtros de categoria, gênero e jogo, ordenação por data/curtidas e contagens de interações.
 - Configuração de ambiente, Helmet, CORS por origem configurada, validação de entradas, filtro de erros e rate limit global estão ligados à aplicação. Há um tipo compartilhado para respostas paginadas.
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
@@ -42,6 +43,38 @@ Resultado: 60 testes unitários/HTTP e 4 de integração aprovados. A integraç�
 A branch `feature/3.5-games` foi preparada em worktree separada a partir de `origin/main` (`7510cdc`). Contém apenas catálogo de jogos, extensão do cliente/resolvedor RAWG, testes e documentação relacionados. Publicações, avatares, follows, interações e suas mudanças de schema/migrations foram mantidos no checkout original, fora deste commit.
 
 Na versão isolada passaram os 60 testes unitários/HTTP e 4 integrações de jogos/RAWG pelos comandos listados acima, além de `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` e `git diff --check`. O Prisma Client foi gerado a partir do schema da branch. Um novo PostgreSQL descartável em loopback recebeu somente a migration inicial para `spaw_test`; as duas migrations locais de outras funcionalidades não foram copiadas. Nenhum banco remoto ou `.env` foi utilizado.
+
+## Verificação de publicações (etapa 3.6) em 30/12/2026
+
+A base local de publicações foi preservada e complementada com DTOs de resposta tipados, contratos Swagger, validação explícita de textos e limite de inteiro seguro no identificador RAWG. Não houve alteração de schema, migrations, DER, autenticação, jogos ou módulos não relacionados nesta etapa. A composição existente do `AppModule` já inclui `PostsModule`. Revisão de código e segurança realizada pelo coordenador, em sequência e sem subagentes.
+
+Com Node 22.22.2, passaram:
+
+```sh
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/posts.unit.spec.ts test/posts.e2e.spec.ts test/games.unit.spec.ts test/games.e2e.spec.ts test/catalog.unit.spec.ts test/catalog.e2e.spec.ts test/rawg-resolver.unit.spec.ts
+node node_modules/jest/bin/jest.js --runInBand --testMatch '**/*.integration.spec.ts' --runTestsByPath test/posts.integration.spec.ts test/rawg-resolver.integration.spec.ts
+node node_modules/eslint/bin/eslint.js src/modules/posts/*.ts test/posts.*.spec.ts
+npm run typecheck
+npm run build
+```
+
+Resultado: **117 testes direcionados aprovados** — 48 unitários/HTTP de publicações, 60 regressões unitárias/HTTP de jogos/RAWG e 9 integrações (8 de publicações e 1 do resolver). Também passaram Prettier nos arquivos alterados e `git diff --check`. As integrações usaram somente `TEST_DATABASE_URL` no PostgreSQL descartável `spaw_test` em loopback, já migrado durante a etapa 3.5. O cluster foi encerrado após a validação. Nenhuma migration foi aplicada nesta etapa.
+
+As evidências incluem todas as categorias; validação do estado final de edição; JWT ausente, inválido e expirado; conta removida; isolamento entre autores; paginação com desempate e páginas vazias; filtros literais e gênero derivado; ordenação por curtidas; retorno de dados públicos; contratos OpenAPI; exclusão em cascata de comentários e curtidas preservando jogos; CHECKs SQL; e conflito `409` em edição com associação obsoleta. Duas instâncias de publicações criaram conteúdo concorrente para o mesmo ID RAWG e reutilizaram uma única linha de jogo. Referência existente foi reutilizada com a rede indisponível.
+
+RAWG simulada nos testes, sem consulta ao provedor real. A integração visual com o front-end não foi executada; os campos necessários estão descritos no [contrato HTTP](posts.md#dados-para-as-telas). `.env`, produção, Neon e Git remoto permaneceram fora das operações. As demais alterações locais foram preservadas e não integram a validação desta etapa. Status: aprovado localmente, sem falhas ou bloqueios nos critérios desta etapa.
+
+## Versionamento integrado das etapas 3.5 e 3.6
+
+A branch `integration/3.5-3.6` parte da `main` em `d10b845`, que já contém o commit de jogos `e6a3315` via PR #6. Esse commit é preservado no histórico, sem duplicação ou reescrita. O novo commit contém publicações, sua ligação ao `AppModule`, cobertura Jest e documentação pertinentes.
+
+Para manter o código funcional de publicações idêntico ao checkout testado, a integração inclui o pré-requisito de persistência já existente: `User.avatarUrl`, `User.avatarPublicId` e a migration `20261229000200_user_avatar`, com seu CHECK manual. A consulta pública de autor usa `avatarUrl`. O identificador de limpeza acompanha a migration existente sem modificar seu SQL. Rotas de avatares, follows, interações e seus demais arquivos permanecem fora do PR e preservados no checkout original.
+
+Uma tentativa anterior sem os campos de avatar passou no build, mas falhou em 5 das 8 integrações de publicações por `Unknown field avatarUrl` no modelo `User`. A integração atual versiona explicitamente esse pré-requisito, sem alterar o serviço para contorná-lo. Reutiliza a evidência dos 117 testes anteriores do checkout completo e os 64 testes de jogos isolados. As suítes completas não foram repetidas nesta preparação, conforme instrução do usuário; a validação da composição exata da branch fica a cargo do CI do novo PR. A aprovação anterior não deve ser confundida com um resultado de CI desta branch.
+
+Nesta preparação, com Node 22.22.2, passaram `npm run lint`, `npm run build`, `npm run format:check`, `npm run prisma:validate`, `npm run prisma:generate` e `git diff --check`. A geração e a validação usaram URL local fictícia, sem conexão com banco. Fontes e SQL foram comparados byte a byte com o checkout local já testado.
+
+Nenhuma migration foi aplicada nesta preparação. Neon, `.env` e arquivos sensíveis permaneceram fora das operações. O checkout original foi preservado; a organização ocorre em worktree separada. A aplicação da migration em ambiente persistente exige operação posterior autorizada. Nenhum merge automático será solicitado.
 
 ## Verificação do perfil de desenvolvedor (etapa 3.4)
 
