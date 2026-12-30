@@ -8,7 +8,7 @@ Ao remover uma publicação, os comentários e curtidas associados são removido
 
 A chave primária `developer_profiles.user_id` referencia `users.id` com exclusão em cascata e limita cada conta a um perfil. O serviço atualiza o papel para `DEVELOPER` e insere o perfil na mesma transação Prisma. Uma falha desfaz ambas as operações. A violação de unicidade (`P2002`) gera `409`, inclusive sob concorrência. A correspondência entre papel e perfil depende da aplicação e pode ser violada por escritas diretas no banco.
 
-O cadastro futuro de jogos próprios exigirá papel `DEVELOPER` e autorização por proprietário. A aplicação normaliza o e-mail no cadastro da conta. A exportação futura deve selecionar campos públicos explicitamente e neutralizar células interpretadas como fórmulas, incluindo prefixos `=`, `+`, `-`, `@`, tabulação e quebras de linha. Teste também o escaping CSV de aspas e delimitadores.
+O [cadastro de jogos próprios](games.md) exige papel `DEVELOPER` e autorização por proprietário; a exclusão com publicações vinculadas retorna `409` por meio da FK restritiva existente. A aplicação normaliza o e-mail no cadastro da conta. A exportação futura deve selecionar campos públicos explicitamente e neutralizar células interpretadas como fórmulas, incluindo prefixos `=`, `+`, `-`, `@`, tabulação e quebras de linha. Teste também o escaping CSV de aspas e delimitadores.
 
 ## PostgreSQL local
 
