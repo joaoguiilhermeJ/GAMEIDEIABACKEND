@@ -15,6 +15,7 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - `GET /api/v1/health` retorna `{"status":"ok"}` e verifica liveness do processo. Swagger é configurado em `/api/v1/docs` no ambiente de desenvolvimento.
 - `GET /api/v1/games/search?q=minecraft` consulta a [RAWG](rawg.md) sem persistência. A primeira página traz até dez itens. O [catálogo local](games.md) oferece CRUD de jogos próprios, consulta pública paginada e resolução RAWG sob demanda para reutilização por publicações.
 - O [módulo de publicações — etapa 3.6](posts.md) oferece criação de IDEA/UPDATE/COMPLAINT, feed e detalhes públicos, consulta de publicações próprias e edição/exclusão por autor. Reutiliza o resolver RAWG da etapa 3.5, com filtros de categoria, gênero e jogo, ordenação por data/curtidas e contagens de interações.
+- O [módulo de interações — etapa 3.7](interactions.md) oferece comentários paginados e curtidas idempotentes, com estado por conta e contagens reais.
 - Configuração de ambiente, Helmet, CORS por origem configurada, validação de entradas, filtro de erros e rate limit global estão ligados à aplicação. Há um tipo compartilhado para respostas paginadas.
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
@@ -23,6 +24,26 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - O schema e a migration inicial definem sete tabelas, com chaves, relações e restrições descritas no [guia de banco](database.md). A presença da migration no Git atesta sua definição.
 - O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados. A integração existe como módulo isolado, sem importação no `AppModule` ou em módulo de negócio ativo. As rotas e a troca de referências continuam planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
+
+## Comentários e curtidas — etapa 3.7
+
+Implementação na branch `feature/3.7-interactions`, criada de `origin/main` em `4336ed9`, que já integra o PR #7. O módulo local preexistente foi preservado no checkout original e usado como base em worktree separada. Apenas interações, sua composição na aplicação, cobertura e documentação pertinentes integram esta etapa. Nenhuma mudança de schema, DER ou migration foi necessária.
+
+O [contrato HTTP](interactions.md) cobre criação e listagem de comentários por publicação, ordenação `recent`/`popular`, paginação e `GET`/`PUT`/`DELETE` de estado de curtida para publicações e comentários. Consultas aceitam JWT opcional com `Cache-Control: no-store`; credencial inválida informada gera `401`. Escritas exigem JWT e usam apenas o usuário da sessão. Respostas incluem contagens derivadas e `liked`, sem expor quem mais curtiu. A estratégia transacional está no [ADR 004](architecture/decisions/004-curtidas-concorrentes.md).
+
+Com Node 22.22.2, passaram os testes direcionados abaixo, sem repetir toda a suíte:
+
+```sh
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/interactions.unit.spec.ts test/interactions.e2e.spec.ts
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/interactions.e2e.spec.ts test/posts.unit.spec.ts test/posts.e2e.spec.ts
+node node_modules/jest/bin/jest.js --runInBand --testMatch '**/*.integration.spec.ts' --runTestsByPath test/interactions.integration.spec.ts test/posts.integration.spec.ts
+```
+
+São **104 testes distintos aprovados**: 39 unitários/HTTP de interações, 9 integrações de interações, 48 unitários/HTTP de publicações e 8 integrações de publicações. A suíte HTTP de interações foi repetida apenas após acrescentar dois testes de contrato/autenticação; a contagem de 104 não duplica execuções. Passaram também `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check`, geração Prisma e `git diff --check`.
+
+As integrações usaram somente `spaw_test` em PostgreSQL descartável em loopback (porta 55441), com as duas migrations já versionadas no PR #7. Cobriram curtidas repetidas, concorrência entre contas, intercalamento de `PUT`/`DELETE` mesmo sem curtida inicial, preservação de curtidas alheias, paginação/desempate, estado por observador, alvos/autores removidos e exclusão concorrente com cascatas. HTTP cobriu JWT ausente/inválido/expirado, conta removida, Authorization vazio, ambos os papéis, entrada extra e identidade forjada, UUID, conteúdo, paginação, ordenação, cache e Swagger. Revisão de código e segurança realizada pelo coordenador, sem subagentes.
+
+Nenhum acesso ao Neon ou produção, nenhuma alteração de `.env` e nenhum segredo incluído. As demais alterações locais foram preservadas. A integração visual do front-end não foi executada. O CI do PR complementará a verificação local; nenhum merge automático será solicitado.
 
 ## Verificação do módulo de jogos em 30/12/2026
 

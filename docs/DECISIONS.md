@@ -8,6 +8,8 @@ Os ADRs em [`architecture/decisions/`](architecture/decisions/) são o registro 
 | [002 — Prisma e isolamento de conexões](architecture/decisions/002-persistencia.md) | URL pooled para a API, URL direta para a CLI e banco local dedicado para integração.                                               | [Guia de banco](database.md)                     |
 | [003 — Armazenamento de avatares e capas](architecture/decisions/003-cloudinary.md) | Cloudinary entrega as imagens e PostgreSQL guarda as referências. Casos de uso coordenam autorização, persistência e substituição. | [Guia de armazenamento](storage.md)              |
 
+O [ADR 004 — Serialização de mutações de curtidas por alvo](architecture/decisions/004-curtidas-concorrentes.md) registra o uso de locks transacionais nas curtidas da etapa 3.7, com as tabelas e chaves existentes.
+
 O relato sobre Git no ADR 001 descreve o ambiente original. Para a situação verificada neste checkout, consulte o [estado atual](STATUS.md).
 
 Registre novas decisões em ADRs numerados com contexto, decisão e consequências. Quando uma decisão for substituída, vincule os dois registros e atualize este índice.
