@@ -19,6 +19,7 @@ module.exports = {
     'src/modules/auth/*.service.ts',
     'src/modules/auth/*.guard.ts',
     'src/modules/developers/*.service.ts',
+    'src/modules/follows/*.service.ts',
     'src/modules/games/*.service.ts',
     'src/modules/posts/*.service.ts',
     'src/modules/interactions/*.service.ts',
