@@ -1,6 +1,38 @@
 # Estado atual
 
-Verificação local em 28 de dezembro de 2026 na branch `chore/render-deploy`, criada de `origin/main` em `9e4ebec` após o [PR #4](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/4).
+Verificação mais recente em 30 de dezembro de 2026 na branch `feature/finish-follows-avatars`, baseada em `origin/main` (`d146abe`). Os registros anteriores abaixo preservam a evidência histórica de cada etapa.
+
+## Preparação para publicação das etapas 3.8 e 3.9
+
+O fetch confirmou `HEAD = origin/main = d146abe` antes dos commits, com 22 arquivos restritos à recuperação de follows/avatares. Revisão independente e auditoria final aprovadas, sem impedimentos nem segredos encontrados. Na revalidação com Node 22.22.2, passaram **188 testes** (151 direcionados em 11 suítes e 37 integrações em 11 suítes), geração/validação Prisma, lint, typecheck, build, formatação e `git diff --check`. PostgreSQL foi limitado ao `spaw_test` dedicado em loopback, porta 55443; o ensaio incremental em schema descartável também passou: após `init` e `user_avatar`, o Prisma aplicou somente `developer_follows`, apesar do timestamp anterior, preservando usuários, foto e logo existentes. A nova relação funcionou e os seis CHECKs permaneceram presentes. O schema temporário foi removido e o schema `public` ficou sem resíduos.
+
+O usuário informou que já validou a autenticação real do Cloudinary e o upload de avatar pela API. Esse é um relato de validação manual do usuário; os testes automatizados continuam usando mocks. A equipe não acessou Cloudinary nem Neon nesta preparação e preservou `.env`. Front-end não verificado; permanece a limitação de upload órfão quando a confirmação de escrita é incerta.
+
+Publicação pendente por autenticação/permissão de escrita. Os três commits locais de follows, avatares e documentação estão organizados; push e abertura de PR não foram concluídos, sem alteração remota de branch. É necessário restaurar a autenticação Git ou autorizar a integração GitHub para escrita. A implementação e as verificações locais permanecem aprovadas.
+
+## Recuperação das etapas 3.8 e 3.9
+
+Follows e avatares pessoais foram recuperados de `../TCC BACKEND`, preservando a pasta original e comparando os conteúdos antes da transferência. As etapas 3.5, 3.6 e 3.7 já incorporadas à main ficaram intactas. Os dois serviços e a migration de follows foram aproveitados integralmente; o upload recebeu limite específico de dez requisições por minuto por IP e os testes foram ampliados.
+
+A [etapa 3.8](REQUIREMENTS.md#seguir-desenvolvedores--etapa-38) oferece seguir/deixar de seguir e listas paginadas autenticadas. Acrescenta `DeveloperFollow`, suas relações e a migration `20261229000100_developer_follows`, com chave composta, cascatas e CHECK contra auto-follow. A [etapa 3.9](storage.md#foto-pessoal--contrato-ativo-da-etapa-39) oferece `GET`/`PUT`/`DELETE /api/v1/users/me/avatar`, multipart `photo`, para ambos os papéis. Reutiliza os campos e a migration `user_avatar` já presentes na main; a logo do perfil de desenvolvedor permanece separada e somente leitura. O DER de referência foi preservado e a diferença está registrada no [índice](diagrams/README.md).
+
+Revisão independente de código e auditoria defensiva com `security-best-practices` aprovadas, sem impedimentos. Com Node 22.22.2 passaram **188 testes distintos**: 21 específicos (10 unitários, 7 HTTP e 4 integrações de follows/avatares) e 167 regressões. Comandos:
+
+```sh
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/follows.unit.spec.ts test/avatars.unit.spec.ts
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/follows.e2e.spec.ts test/avatars.e2e.spec.ts test/posts.unit.spec.ts test/posts.e2e.spec.ts test/interactions.unit.spec.ts test/interactions.e2e.spec.ts test/developers.unit.spec.ts test/developers.e2e.spec.ts test/storage.unit.spec.ts
+npm run test:integration
+npm run lint
+npm run typecheck
+npm run build
+npm run format:check
+npm run prisma:validate
+npm run prisma:generate
+```
+
+As duas execuções direcionadas somaram 10 e 141 testes; a integração completa somou 37 em 11 suítes. O runner oficial usou exclusivamente `spaw_test` em PostgreSQL descartável no loopback, porta 55443, com as três variáveis de conexão explicitamente locais. Aplicou `init`, `developer_follows` e `user_avatar` somente nesse banco. A inspeção confirmou os seis CHECKs e ausência de resíduos em usuários, perfis, follows e publicações; o cluster foi encerrado após a validação. Testes cobriram autenticação, seleção pública, paginação, cascatas, idempotência e disputa real de troca de avatar. Após os ajustes documentais, passaram novamente typecheck, build, lint e formatação. A conferência final do OpenAPI compilado aprovou as sete operações autenticadas, schemas de resposta, contrato multipart e cabeçalho de cache, sem rede ou banco. A ausência inicial do schema de resposta do GET de avatar foi corrigida somente nos metadados e a conferência repetida passou.
+
+**Aprovado localmente.** Cloudinary e RAWG foram simulados; integração visual e provedor real não foram testados. Limitação herdada: confirmação incerta de escrita preserva arquivos e pode deixar upload órfão, sem reconciliação automática. Upload de logo/capa segue planejado. `.env` e Neon permaneceram intocados; não houve commit nem push.
 
 ## Preparação do Render
 
@@ -21,8 +53,8 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
 - `GET /api/v1/auth/me` exige um JWT Bearer e retorna somente `id`, `name`, `email` e `role` da conta atual.
 - O módulo `developers` permite criar, consultar e editar o [próprio perfil](REQUIREMENTS.md#perfil-de-desenvolvedor). A criação promove a conta a `DEVELOPER`.
-- O schema e a migration inicial definem sete tabelas, com chaves, relações e restrições descritas no [guia de banco](database.md). A presença da migration no Git atesta sua definição.
-- O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados. A integração existe como módulo isolado, sem importação no `AppModule` ou em módulo de negócio ativo. As rotas e a troca de referências continuam planejadas.
+- O schema atual define oito tabelas com chaves, relações e restrições descritas no [guia de banco](database.md), incluindo `developer_follows`. As três migrations foram verificadas em PostgreSQL local dedicado nesta recuperação.
+- O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados, integrado ao `AvatarsModule`. A foto pessoal tem rotas e substituição concorrente ativas; logo e capa permanecem planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
 
 ## Comentários e curtidas — etapa 3.7
@@ -183,11 +215,11 @@ Com Node 22.22.2 e Prisma 7.8.0, passaram `npm run prisma:validate`, `npm run li
 
 ## Lacunas e divergências
 
-| Evidência                                                                                                                                                                  | Consequência                                                                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Os objetivos acadêmicos incluem recomendações por preferências e redirecionamento de ideias repetidas. O schema e a API ainda carecem dessas capacidades.                  | Definições funcionais e implementação pendentes.                                                                                                            |
-| A arquitetura e os guias descrevem módulos de negócio, exportação e troca de imagens. Os controllers cobrem saúde, cadastro, login, identidade, perfis e pesquisa externa. | Tratar as capacidades descritas como planejadas e conferir os [requisitos](REQUIREMENTS.md).                                                                |
-| O plano Cloudinary prevê `avatar_public_id` e `image_public_id`. A migration inicial e o schema atual possuem os campos de URL.                                            | A persistência de identificadores e a limpeza associada à substituição dependem de implementação futura.                                                    |
-| O PDF alterna entre “Spaw Ideia”, “Spaw Ideias” e “Spawn Ideias”.                                                                                                          | A documentação do back-end usa “Spaw Ideias”, conforme o nome adotado na API.                                                                               |
-| O ADR 001 registra a branch principal como questão em aberto no ambiente de origem.                                                                                        | Este checkout confirmou `main`.                                                                                                                             |
-| A pasta de diagramas continha apenas o índice.                                                                                                                             | O [DER de referência](diagrams/DER.md) documenta o modelo atual e a extensão prevista para Cloudinary. A revisão acadêmica do artefato permanece em aberto. |
+| Evidência                                                                                                                                                 | Consequência                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Os objetivos acadêmicos incluem recomendações por preferências e redirecionamento de ideias repetidas. O schema e a API ainda carecem dessas capacidades. | Definições funcionais e implementação pendentes.                                                                                                            |
+| Exportação, upload de logo/capa e recomendações ainda não possuem contratos ativos.                                                                       | Manter essas capacidades como planejadas; follows e foto pessoal estão implementados conforme os [requisitos](REQUIREMENTS.md).                             |
+| Foto pessoal já possui URL e identificador em `users`; logo do perfil e capa ainda não possuem identificadores de limpeza.                                | Implementar futuramente persistência e troca de logo/capa; falhas de confirmação da foto pessoal podem deixar uploads órfãos.                               |
+| O PDF alterna entre “Spaw Ideia”, “Spaw Ideias” e “Spawn Ideias”.                                                                                         | A documentação do back-end usa “Spaw Ideias”, conforme o nome adotado na API.                                                                               |
+| O ADR 001 registra a branch principal como questão em aberto no ambiente de origem.                                                                       | Este checkout confirmou `main`.                                                                                                                             |
+| A pasta de diagramas continha apenas o índice.                                                                                                            | O [DER de referência](diagrams/DER.md) documenta o modelo atual e a extensão prevista para Cloudinary. A revisão acadêmica do artefato permanece em aberto. |

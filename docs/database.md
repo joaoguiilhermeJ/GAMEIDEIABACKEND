@@ -1,6 +1,6 @@
 # Banco de dados
 
-O schema utiliza UUID nativo e timestamps com fuso. Nomes físicos seguem snake_case. O modelo é composto por `users`, `developer_profiles`, `games`, `posts`, `comments`, `post_likes` e `comment_likes`. Perfis são opcionais para o usuário, com chave primária e estrangeira compartilhada. Campos descritivos complementares de perfil e jogo são opcionais.
+O schema utiliza UUID nativo e timestamps com fuso. Nomes físicos seguem snake_case. O modelo é composto por `users`, `developer_profiles`, `games`, `posts`, `comments`, `post_likes`, `comment_likes` e `developer_follows`. Perfis são opcionais para o usuário, com chave primária e estrangeira compartilhada. Campos descritivos complementares de perfil e jogo são opcionais.
 
 A migration aplica unicidade de e-mail, unicidade do par de identificadores externos e chaves compostas para curtidas. Referências externas exigem os dois identificadores preenchidos ou ambos ausentes. Publicações exigem categoria, título e conteúdo. Uma IDEA sem jogo exige gênero. UPDATE e COMPLAINT exigem jogo. Toda publicação com jogo deriva o gênero do catálogo e mantém `posts.genre` nulo. Contagens usam relações.
 
@@ -12,7 +12,11 @@ O [cadastro de jogos próprios](games.md) exige papel `DEVELOPER` e autorizaçã
 
 ## Pré-requisito de autor público nas publicações
 
-A integração das etapas 3.5/3.6 versiona a migration incremental existente `20261229000200_user_avatar`: adiciona `users.avatar_url` e `users.avatar_public_id`, ambos opcionais, e preserva o CHECK `users_avatar_reference_check` (identificador preenchido exige URL). O schema Prisma inclui os dois campos. `PostsService` seleciona apenas a URL para o autor público; o identificador de limpeza não é exposto. Os endpoints de avatares não fazem parte desta integração. Versionar o SQL não o aplica ao Neon nem a outro banco persistente.
+A integração das etapas 3.5/3.6 já versionou a migration incremental `20261229000200_user_avatar`: adiciona `users.avatar_url` e `users.avatar_public_id`, ambos opcionais, e preserva o CHECK `users_avatar_reference_check` (identificador preenchido exige URL). `PostsService` seleciona apenas a URL para o autor público; o identificador de limpeza não é exposto. A etapa 3.9 reutiliza esses campos para a foto pessoal, sem nova migration de avatar. Versionar SQL não o aplica ao Neon nem a outro banco persistente.
+
+## Seguir desenvolvedores
+
+A migration recuperada `20261229000100_developer_follows` acrescenta a tabela `developer_follows`, com chave composta `(follower_id, developer_id)`, `created_at`, FKs para `users` e `developer_profiles` e exclusão em cascata. O CHECK manual `developer_follows_not_self` impede seguir a própria conta. Índices por origem/destino, data e ID apoiam a paginação. O schema expõe `DeveloperFollow`, `User.following` e `DeveloperProfile.followers`; os CHECKs anteriores foram preservados. A recuperação foi validada somente em PostgreSQL local descartável, sem aplicar migrations no Neon. O [índice dos diagramas](diagrams/README.md) registra a diferença em relação ao DER de referência preservado.
 
 ## PostgreSQL local
 
@@ -45,4 +49,4 @@ Os dois primeiros comandos usam a conexão direta de desenvolvimento. A integra�
 
 ## Referências de imagens
 
-As URLs HTTPS dos avatares e capas gerenciados serão persistidas em `developer_profiles.avatar_url` e `games.image_url`. A implementação dos endpoints incluirá uma migration incremental para os identificadores opcionais usados na limpeza. O [guia de upload](storage.md) descreve como preservar URLs externas e substituir imagens com segurança.
+A foto pessoal é persistida em `users.avatar_url` e `users.avatar_public_id`. `developer_profiles.avatar_url` continua independente e somente leitura no contrato de perfil. Upload de logo e capa de jogo permanece planejado e ainda depende dos identificadores de limpeza correspondentes. O [guia de upload](storage.md) descreve o contrato ativo e como preservar URLs externas e substituir imagens com segurança.
