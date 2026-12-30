@@ -9,6 +9,7 @@ import { PostsModule } from './modules/posts/posts.module';
 import { InteractionsModule } from './modules/interactions/interactions.module';
 import { GamesModule } from './modules/games/games.module';
 import { HealthModule } from './modules/health/health.module';
+import { AvatarsModule } from './modules/avatars/avatars.module';
 import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { AuthModule } from './modules/auth/auth.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     AuthModule,
+    AvatarsModule,
     DevelopersModule,
     HealthModule,
     GamesModule,
