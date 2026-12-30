@@ -13,7 +13,7 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 ## Implementado no checkout
 
 - `GET /api/v1/health` retorna `{"status":"ok"}` e verifica liveness do processo. Swagger é configurado em `/api/v1/docs` no ambiente de desenvolvimento.
-- `GET /api/v1/games/search?q=minecraft` consulta a [RAWG](rawg.md) sem persistência. A primeira página traz até dez itens. Cadastro de jogos e vínculos com publicações permanecem pendentes.
+- `GET /api/v1/games/search?q=minecraft` consulta a [RAWG](rawg.md) sem persistência. A primeira página traz até dez itens. O [catálogo local](games.md) oferece CRUD de jogos próprios, consulta pública paginada e resolução RAWG sob demanda para reutilização por publicações.
 - Configuração de ambiente, Helmet, CORS por origem configurada, validação de entradas, filtro de erros e rate limit global estão ligados à aplicação. Há um tipo compartilhado para respostas paginadas.
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
@@ -22,6 +22,26 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - O schema e a migration inicial definem sete tabelas, com chaves, relações e restrições descritas no [guia de banco](database.md). A presença da migration no Git atesta sua definição.
 - O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados. A integração existe como módulo isolado, sem importação no `AppModule` ou em módulo de negócio ativo. As rotas e a troca de referências continuam planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
+
+## Verificação do módulo de jogos em 30/12/2026
+
+Implementação local preservada e complementada, com revisão de código e segurança feita pelo coordenador, sem subagentes. As escritas exigem JWT válido, papel atual `DEVELOPER` e propriedade no predicado SQL. Jogos externos ficam separados do catálogo de jogos próprios. A exclusão retorna `409` quando há publicações, usando a FK `ON DELETE RESTRICT` existente; não foram necessárias novas migrations ou mudanças no DER.
+
+Com Node 22.22.2, passaram os comandos abaixo, limitados ao módulo solicitado:
+
+```sh
+node node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/games.unit.spec.ts test/games.e2e.spec.ts test/catalog.unit.spec.ts test/catalog.e2e.spec.ts test/rawg-resolver.unit.spec.ts
+node node_modules/jest/bin/jest.js --runInBand --testMatch '**/*.integration.spec.ts' --runTestsByPath test/catalog.integration.spec.ts test/rawg-resolver.integration.spec.ts
+npm run build
+```
+
+Resultado: 60 testes unitários/HTTP e 4 de integração aprovados. A integração usou `TEST_DATABASE_URL` exclusivamente em `spaw_test` num cluster PostgreSQL descartável em loopback, com as migrations existentes. Cobriu isolamento entre proprietários, filtros literais e gênero, paginação, exclusão com publicações, concorrência entre exclusão e publicação e deduplicação RAWG entre instâncias. Os testes HTTP cobriram token inválido/expirado, papel insuficiente, propriedade, validação e preservação da busca externa. A RAWG foi simulada; não houve consulta ao provedor real. O sandbox inicialmente bloqueou sockets com `EPERM`; a reexecução autorizada com sockets locais passou. `.env`, Neon e produção não foram alterados ou usados. As outras alterações locais não fazem parte desta validação.
+
+## Preparação Git isolada da etapa 3.5 em 30/12/2026
+
+A branch `feature/3.5-games` foi preparada em worktree separada a partir de `origin/main` (`7510cdc`). Contém apenas catálogo de jogos, extensão do cliente/resolvedor RAWG, testes e documentação relacionados. Publicações, avatares, follows, interações e suas mudanças de schema/migrations foram mantidos no checkout original, fora deste commit.
+
+Na versão isolada passaram os 60 testes unitários/HTTP e 4 integrações de jogos/RAWG pelos comandos listados acima, além de `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` e `git diff --check`. O Prisma Client foi gerado a partir do schema da branch. Um novo PostgreSQL descartável em loopback recebeu somente a migration inicial para `spaw_test`; as duas migrations locais de outras funcionalidades não foram copiadas. Nenhum banco remoto ou `.env` foi utilizado.
 
 ## Verificação do perfil de desenvolvedor (etapa 3.4)
 
