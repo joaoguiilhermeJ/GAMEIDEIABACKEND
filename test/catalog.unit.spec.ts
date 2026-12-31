@@ -94,3 +94,23 @@ it('exclui somente jogo interno próprio e traduz a restrição de publicações
   });
   await expect(service.remove('id', 'owner')).resolves.toBeUndefined();
 });
+
+it('filtra catálogo público pelo desenvolvedor e preserva precedência da conta privada', async () => {
+  game.findMany.mockResolvedValue([]);
+  game.count.mockResolvedValue(0);
+  await service.list({ page: 1, pageSize: 10, developerId: 'public-id' });
+  expect(game.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ developerId: 'public-id' }),
+    }),
+  );
+  await service.list(
+    { page: 1, pageSize: 10, developerId: 'forged-id' },
+    'authenticated-id',
+  );
+  expect(game.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ developerId: 'authenticated-id' }),
+    }),
+  );
+});

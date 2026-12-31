@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
-import { CatalogQueryDto, CreateGameDto, UpdateGameDto } from './catalog.dto';
+import {
+  PublicCatalogQueryDto,
+  CreateGameDto,
+  UpdateGameDto,
+} from './catalog.dto';
 
 const internal = { externalSource: null, externalId: null };
 const select = {
@@ -43,12 +47,18 @@ export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(
-    { q, genre, page, pageSize }: CatalogQueryDto,
+    {
+      q,
+      genre,
+      page,
+      pageSize,
+      developerId: filterDeveloperId,
+    }: PublicCatalogQueryDto,
     developerId?: string,
   ) {
     const where: Prisma.GameWhereInput = {
       ...internal,
-      developerId,
+      developerId: developerId ?? filterDeveloperId,
       // No ILIKE do PostgreSQL o termo deve ser literal, inclusive % e _.
       name: q ? { contains: literal(q), mode: 'insensitive' } : undefined,
       genre: genre

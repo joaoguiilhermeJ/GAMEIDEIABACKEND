@@ -33,6 +33,7 @@ import {
   CatalogGameDto,
   CatalogPageDto,
   CatalogQueryDto,
+  PublicCatalogQueryDto,
   CreateGameDto,
   UpdateGameDto,
 } from './catalog.dto';
@@ -74,7 +75,7 @@ export class CatalogController {
       'Busca local sem importar resultados RAWG. page inicia em 1; pageSize aceita de 1 a 50 (padrão 10).',
   })
   @ApiOkResponse({ type: CatalogPageDto })
-  list(@Query() query: CatalogQueryDto) {
+  list(@Query() query: PublicCatalogQueryDto) {
     return this.catalog.list(query);
   }
 
