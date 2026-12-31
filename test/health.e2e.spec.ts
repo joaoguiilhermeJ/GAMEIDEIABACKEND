@@ -1,12 +1,14 @@
 import 'reflect-metadata';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../src/configure-app';
+import { PrismaService } from '../src/database/prisma.service';
 
 describe('API HTTP', () => {
   let app: INestApplication;
   const previousEnv = process.env;
+  const query = jest.fn();
 
   beforeAll(async () => {
     process.env = {
@@ -19,7 +21,10 @@ describe('API HTTP', () => {
     const { AppModule } = await import('../src/app.module.js');
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue({ $queryRaw: query })
+      .compile();
     app = fixture.createNestApplication();
     configureApp(app);
     await app.init();
@@ -48,6 +53,26 @@ describe('API HTTP', () => {
     }
   });
 
+  it('readiness consulta o banco, não permite cache e sanitiza falhas', async () => {
+    query.mockResolvedValueOnce([{ value: 1 }]);
+    await request(app.getHttpServer())
+      .get('/api/v1/health/ready')
+      .expect('Cache-Control', 'no-store')
+      .expect(200, { status: 'ok', database: 'up' });
+    const log = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
+    try {
+      query.mockRejectedValueOnce(new Error('private connection details'));
+      await request(app.getHttpServer())
+        .get('/api/v1/health/ready')
+        .expect(503, { statusCode: 503, message: 'Service Unavailable' });
+      expect(log.mock.calls).toEqual([['Falha HTTP 503']]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('autoriza apenas origens configuradas', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/health')
@@ -57,6 +82,14 @@ describe('API HTTP', () => {
       .get('/api/v1/health')
       .set('Origin', 'https://other.example');
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    await request(app.getHttpServer())
+      .options('/api/v1/users/me/avatar')
+      .set('Origin', 'https://app.example')
+      .set('Access-Control-Request-Method', 'PUT')
+      .set('Access-Control-Request-Headers', 'authorization,content-type')
+      .expect(204)
+      .expect('Access-Control-Allow-Origin', 'https://app.example')
+      .expect('Access-Control-Allow-Headers', 'authorization,content-type');
   });
 
   it('limita requisições HTTP por cliente e rota', async () => {
@@ -69,5 +102,14 @@ describe('API HTTP', () => {
       statusCode: 429,
       message: 'Too Many Requests',
     });
+  });
+
+  it('mantém readiness disponível após mais de 120 probes', async () => {
+    query.mockResolvedValue([{ value: 1 }]);
+    for (let attempt = 0; attempt < 125; attempt++) {
+      await request(app.getHttpServer())
+        .get('/api/v1/health/ready')
+        .expect(200, { status: 'ok', database: 'up' });
+    }
   });
 });

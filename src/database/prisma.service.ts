@@ -11,6 +11,11 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       adapter: new PrismaPg({
         connectionString: config.get('DATABASE_URL', { infer: true }),
         connectionTimeoutMillis: 5000,
+        // Client-side limits also work with Neon's transaction pooler, without
+        // sending unsupported session parameters in the startup packet.
+        query_timeout: 10_000,
+        max: 5,
+        idleTimeoutMillis: 30_000,
       }),
     });
   }

@@ -26,8 +26,23 @@ describe('validateEnvironment', () => {
     [{ CORS_ORIGINS: '*' }, 'CORS_ORIGINS'],
     [{ DATABASE_URL: 'https://spaw.example/db' }, 'DATABASE_URL'],
     [{ JWT_SECRET: 'short' }, 'JWT_SECRET'],
+    [{ TRUST_PROXY_CIDRS: 'true' }, 'TRUST_PROXY_CIDRS'],
+    [{ TRUST_PROXY_CIDRS: '1' }, 'TRUST_PROXY_CIDRS'],
+    [{ TRUST_PROXY_CIDRS: '0.0.0.0/0' }, 'TRUST_PROXY_CIDRS'],
+    [{ TRUST_PROXY_CIDRS: '::/0' }, 'TRUST_PROXY_CIDRS'],
+    [{ TRUST_PROXY_CIDRS: '127.0.0.1/33' }, 'TRUST_PROXY_CIDRS'],
   ])('rejeita configuração inválida %j', (override, key) => {
     expect(() => validateEnvironment({ ...valid, ...override })).toThrow(key);
+  });
+
+  it('confia apenas em IPs e redes explícitas configuradas', () => {
+    expect(validateEnvironment(valid).TRUST_PROXY_CIDRS).toEqual([]);
+    expect(
+      validateEnvironment({
+        ...valid,
+        TRUST_PROXY_CIDRS: '127.0.0.1, ::1/128,10.20.0.0/16',
+      }).TRUST_PROXY_CIDRS,
+    ).toEqual(['127.0.0.1', '::1/128', '10.20.0.0/16']);
   });
 });
 
