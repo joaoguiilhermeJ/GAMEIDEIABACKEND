@@ -9,6 +9,7 @@ Back-end NestJS do protótipo acadêmico Spaw Ideias.
 - [Fluxo de desenvolvimento](docs/development-workflow.md)
 - [Diagramas](docs/diagrams/README.md)
 - [Publicação no Render com Neon](docs/render.md)
+- [Auditoria e integração com o front-end](docs/integration-audit.md)
 
 ## PostgreSQL local
 
@@ -26,7 +27,7 @@ Envie `POST /api/v1/auth/register` com `Content-Type: application/json`. A rota 
 
 A resposta `201 Created` contém apenas `id`, `name`, `email` e `role`. O papel é sempre `PLAYER`. O cadastro não emite token.
 
-Dados inválidos ou campos extras, inclusive `role`, resultam em `400`. Um e-mail já cadastrado após normalização gera `409`. O limite de 120 requisições por minuto por cliente e rota gera `429` quando excedido. Falhas internas geram `500` sem detalhes técnicos. Os erros incluem `statusCode` e `message`. Erros de validação também incluem `details` com códigos por campo.
+Dados inválidos ou campos extras, inclusive `role`, resultam em `400`. Um e-mail já cadastrado após normalização gera `409`. O cadastro aceita até dez tentativas por minuto por IP e instância; exceder a cota gera `429`. Hash e verificação de senha compartilham capacidade de duas operações simultâneas por instância; excesso temporário gera `503`, sem reduzir os parâmetros do Argon2id. Falhas internas geram `500` sem detalhes técnicos. Os erros incluem `statusCode` e `message`. Erros de validação também incluem `details` com códigos por campo.
 
 ## Pesquisa de jogos
 
@@ -37,3 +38,9 @@ curl 'http://127.0.0.1:3000/api/v1/games/search?q=minecraft'
 ```
 
 Consulte o [guia da RAWG](docs/rawg.md) para o contrato, os erros e a atribuição obrigatória em cada página que exibir dados ou imagens.
+
+## Saúde e testes públicos
+
+`GET /api/v1/health` verifica o processo. `GET /api/v1/health/ready` retorna `{"status":"ok","database":"up"}` quando o PostgreSQL responde e `503` sanitizado em falha ou timeout. O Render usa a readiness; RAWG e Cloudinary opcionais não fazem parte dessa consulta.
+
+O [roteiro Bash](scripts/public-smoke.sh) usa apenas leitura por padrão e exige confirmação explícita da base antes de criar dados sintéticos. Veja [execução, limites e testes de provedores reais](docs/integration-audit.md#roteiro-funcional-reutilizável).

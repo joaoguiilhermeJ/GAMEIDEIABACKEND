@@ -14,6 +14,8 @@ O módulo mantém o catálogo de jogos próprios separado das referências exter
 
 As listagens locais aceitam `q` (trecho literal do nome, até 120 caracteres), `genre` (gênero exato, até 60), `page` (1–10.000, padrão 1) e `pageSize` (1–50, padrão 10). As comparações ignoram maiúsculas/minúsculas; `%`, `_` e `\` são literais. A ordenação é por nome e UUID. A resposta contém `items` e `pagination: { page, pageSize, totalItems, totalPages }`; páginas além do total retornam lista vazia. Uma transação `RepeatableRead` mantém itens e contagem no mesmo snapshot.
 
+A listagem pública `GET /api/v1/games` também aceita `developerId` (UUID v4) para consultar os jogos de um perfil público. `/mine` usa exclusivamente a identidade autenticada e rejeita esse parâmetro extra com `400`. Os demais filtros e a paginação permanecem iguais.
+
 O cadastro exige `name` (1–120 caracteres) e `genre` (1–60), após trim. Aceita `description` (até 4.000 caracteres) e `linkUrl` (HTTPS sem credenciais, até 2.048). O PATCH exige ao menos um campo; omissão mantém o valor e `null` limpa apenas os opcionais. Imagem, proprietário e identificadores externos não são editáveis por essas rotas. Entradas inválidas ou extras geram `400`; JWT ausente, inválido ou expirado gera `401`; papel insuficiente ou jogo alheio gera `403`. Referências externas e jogos ausentes retornam `404` no CRUD local. Perfil indisponível no cadastro gera `409`.
 
 As respostas selecionam apenas `id`, `name`, `genre`, `description`, `imageUrl`, `linkUrl`, `developerId`, nome público em `developer` e contagem de publicações em `posts`. E-mail e dados de autenticação não integram o contrato.

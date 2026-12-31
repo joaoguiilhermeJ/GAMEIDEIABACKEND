@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 const environments = ['development', 'test', 'production'] as const;
 type NodeEnvironment = (typeof environments)[number];
 
@@ -12,6 +14,7 @@ export interface Environment {
   HOST: string;
   PORT: number;
   CORS_ORIGINS: string[];
+  TRUST_PROXY_CIDRS: string[];
   DATABASE_URL: string;
   JWT_SECRET: string;
   RAWG_API_KEY: string | null;
@@ -94,6 +97,29 @@ export function validateEnvironment(
     throw new Error('CORS_ORIGINS deve conter origens HTTP(S) exatas.');
   }
 
+  const trustedProxies = String(input.TRUST_PROXY_CIDRS ?? '')
+    .split(',')
+    .map((proxy) => proxy.trim())
+    .filter(Boolean);
+  if (
+    trustedProxies.some((proxy) => {
+      const [address, prefix, ...extra] = proxy.split('/');
+      const family = isIP(address);
+      return (
+        !family ||
+        extra.length > 0 ||
+        (prefix !== undefined &&
+          (!/^\d+$/.test(prefix) ||
+            Number(prefix) < 1 ||
+            Number(prefix) > (family === 4 ? 32 : 128)))
+      );
+    })
+  ) {
+    throw new Error(
+      'TRUST_PROXY_CIDRS deve conter IPs ou redes CIDR explícitas.',
+    );
+  }
+
   const databaseUrl = input.DATABASE_URL;
   const database = parseUrl(databaseUrl);
   if (
@@ -118,6 +144,7 @@ export function validateEnvironment(
     HOST: host,
     PORT: port,
     CORS_ORIGINS: origins,
+    TRUST_PROXY_CIDRS: trustedProxies,
     DATABASE_URL: databaseUrl,
     JWT_SECRET: jwtSecret,
     RAWG_API_KEY:

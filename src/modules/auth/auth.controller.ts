@@ -95,6 +95,11 @@ export class AuthController {
       'Limite de 10 requisições de login por minuto por IP e instância excedido.',
   })
   @ApiResponse({
+    status: 503,
+    description:
+      'Capacidade temporária de verificação de senha excedida. Tente novamente depois.',
+  })
+  @ApiResponse({
     status: 500,
     description: 'Falha interna ao autenticar o usuário.',
   })
@@ -103,6 +108,7 @@ export class AuthController {
   }
 
   @Post('register')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Cadastra um jogador',
     description:
@@ -124,7 +130,12 @@ export class AuthController {
   @ApiResponse({
     status: 429,
     description:
-      'Limite de 120 requisições por minuto por cliente e rota excedido.',
+      'Limite de 10 cadastros por minuto por IP e instância excedido.',
+  })
+  @ApiResponse({
+    status: 503,
+    description:
+      'Capacidade temporária de geração de hash excedida. Tente novamente depois.',
   })
   @ApiResponse({
     status: 500,

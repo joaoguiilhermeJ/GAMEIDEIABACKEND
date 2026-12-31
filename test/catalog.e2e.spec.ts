@@ -217,6 +217,27 @@ it('impede PATCH de outro proprietário e distingue jogo ausente', async () => {
   game.update.mockReset();
 });
 
+it('filtra jogos públicos por UUID de desenvolvedor e não aceita filtro no catálogo próprio', async () => {
+  await request(app.getHttpServer())
+    .get(path)
+    .query({ developerId: user.id })
+    .expect(200);
+  expect(game.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ developerId: user.id }),
+    }),
+  );
+  await request(app.getHttpServer())
+    .get(path)
+    .query({ developerId: 'invalid' })
+    .expect(400);
+  await request(app.getHttpServer())
+    .get(path + '/mine')
+    .set('Authorization', bearer)
+    .query({ developerId: id })
+    .expect(400);
+});
+
 it('aplica o limite global no catálogo público', async () => {
   for (let i = 0; i <= 120; i++) {
     const response = await api().get(path);

@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { INestApplication, Logger } from '@nestjs/common';
+import {
+  INestApplication,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../src/configure-app';
@@ -26,6 +30,8 @@ describe('POST /api/v1/auth/register', () => {
       DATABASE_URL: 'postgresql://127.0.0.1:1/spaw_unused',
       JWT_SECRET: 'http-test-secret-with-at-least-32-bytes',
     };
+  });
+  beforeEach(async () => {
     const { AppModule } = await import('../src/app.module.js');
     const fixture = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
@@ -36,20 +42,19 @@ describe('POST /api/v1/auth/register', () => {
     app = fixture.createNestApplication();
     configureApp(app);
     await app.init();
+    // A inicialização de login prepara seu hash sintético antes de cada caso.
+    hash.mockClear();
   });
   afterAll(async () => {
-    try {
-      await app?.close();
-    } finally {
-      process.env = previousEnv;
-    }
+    process.env = previousEnv;
   });
-  afterEach(() => {
+  afterEach(async () => {
     jest.clearAllMocks();
     jest.restoreAllMocks();
+    await app?.close();
   });
 
-  it('cria PLAYER sem expor senha, hash ou token e aplica a cota global', async () => {
+  it('cria PLAYER sem expor senha, hash ou token e aplica a cota de cadastro', async () => {
     const user = {
       id: 'id',
       name: 'Ana',
@@ -60,8 +65,32 @@ describe('POST /api/v1/auth/register', () => {
     await request(app.getHttpServer())
       .post(path)
       .send(input)
-      .expect('X-RateLimit-Limit', '120')
+      .expect('X-RateLimit-Limit', '10')
       .expect(201, user);
+  });
+
+  it('limita cadastros por IP sem processar hashes de entradas inválidas', async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await request(app.getHttpServer()).post(path).send({}).expect(400);
+    }
+    await request(app.getHttpServer()).post(path).send(input).expect(429);
+    expect(hash).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('retorna 503 sanitizado quando a capacidade de Argon2 está ocupada', async () => {
+    const log = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
+    hash.mockRejectedValueOnce(
+      new ServiceUnavailableException('private capacity details'),
+    );
+    await request(app.getHttpServer())
+      .post(path)
+      .send(input)
+      .expect(503, { statusCode: 503, message: 'Service Unavailable' });
+    expect(create).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([['Falha HTTP 503']]);
   });
 
   it.each([

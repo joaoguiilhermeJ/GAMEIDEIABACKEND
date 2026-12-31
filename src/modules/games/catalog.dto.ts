@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -94,6 +95,16 @@ export class CatalogQueryDto {
   @Min(1)
   @Max(50)
   pageSize = 10;
+}
+
+export class PublicCatalogQueryDto extends CatalogQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Filtra jogos de um desenvolvedor.',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  developerId?: string;
 }
 
 export class CatalogGameDto {

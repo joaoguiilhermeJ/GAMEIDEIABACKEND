@@ -1,6 +1,7 @@
 ### Saúde
 
-- `GET /api/v1/health`
+- `GET /api/v1/health` — liveness
+- `GET /api/v1/health/ready` — readiness PostgreSQL
 
 ### Autenticação
 
@@ -9,6 +10,9 @@
 - `GET /api/v1/auth/me`
 
 ### Desenvolvedores
+
+- `GET /api/v1/developers` — público, paginado
+- `GET /api/v1/developers/:id` — perfil público
 
 - `POST /api/v1/developers/profile`
 - `GET /api/v1/developers/me`
@@ -21,7 +25,7 @@
 ### Jogos
 
 - `GET /api/v1/games/search`
-- `GET /api/v1/games`
+- `GET /api/v1/games` — aceita filtro público `developerId`
 - `GET /api/v1/games/mine`
 - `GET /api/v1/games/:id`
 - `POST /api/v1/games`

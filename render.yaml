@@ -7,7 +7,7 @@ services:
     autoDeployTrigger: 'off'
     buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build
     startCommand: npm start
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/health/ready
     envVars:
       - key: NODE_VERSION
         value: '22.22.2'

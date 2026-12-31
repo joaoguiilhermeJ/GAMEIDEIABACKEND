@@ -13,6 +13,12 @@ export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService<Environment, true>);
   const development = config.get('NODE_ENV', { infer: true }) === 'development';
 
+  // Trust only explicitly configured proxy networks, never arbitrary forwarded IPs.
+  const server = app.getHttpAdapter().getInstance() as {
+    set(name: string, value: false | string[]): void;
+  };
+  const proxies = config.get('TRUST_PROXY_CIDRS', { infer: true });
+  server.set('trust proxy', proxies.length ? proxies : false);
   app.setGlobalPrefix('api/v1');
   app.use(
     helmet({
