@@ -1,6 +1,33 @@
 # Estado atual
 
-Verificação mais recente em 30 de dezembro de 2026 na branch `feature/finish-follows-avatars`, baseada em `origin/main` (`d146abe`). Os registros anteriores abaixo preservam a evidência histórica de cada etapa.
+Verificação mais recente em 31 de dezembro de 2026 na branch `feature/final-integration-audit`, criada de `origin/main` (`71b168b`) após fetch sem divergência. O checkout estava limpo antes da tarefa. Os registros anteriores abaixo preservam a evidência histórica de cada etapa.
+
+## Auditoria final e preparação para integração — 31/12/2026
+
+**Aprovado localmente; publicação e integração visual pendentes.** Versão verificada de código/testes: `aebb6e9` (produção `7e795c9`, perfis públicos `2affc7d`), com base em `71b168b`. A auditoria confirmou a composição dos módulos de autenticação, perfis, jogos/RAWG, publicações, comentários/curtidas, follows e avatares. As correções acrescentaram descoberta pública de desenvolvedores, filtro público de jogos por desenvolvedor, readiness do PostgreSQL, limites operacionais de produção e o roteiro Bash. O [registro da auditoria e contrato para Fernanda](integration-audit.md) detalha as adaptações do front-end. Não houve alteração de `.env`, schema, DER ou migrations.
+
+Revisor independente e auditoria defensiva aprovaram a implementação. Um achado P2 no script, que aceitava comparações CORS por prefixo e tokens incompletos no preflight, foi corrigido, coberto por cenários negativos e reaprovado. A API preserva JWT HS256, consulta do papel atual, autorização por proprietário, validações restritivas, seleção pública de campos e SQL parametrizado.
+
+Com Node **22.22.2**, passaram:
+
+| Comando                                                                      | Evidência                                                                                     |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run test:coverage`                                                      | 130 unitários em 17 suítes; 87,74% das linhas e 86,97% dos statements. Executa `test:unit`.   |
+| `npm run test:e2e`                                                           | 190 testes HTTP em 13 suítes, com mocks de persistência/provedores.                           |
+| `npm run test:integration`                                                   | 38 testes em 12 suítes, com PostgreSQL local real e runner oficial.                           |
+| `npm run test:smoke-script`                                                  | 2 testes com servidor simulado, incluindo recusas de escrita sem confirmação e CORS inválido. |
+| `npm run prisma:validate` e `npm run prisma:generate`                        | Schema válido e Client 7.10.1 gerado.                                                         |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` | Aprovados.                                                                                    |
+
+São **360 testes automatizados distintos**, sem somar novamente os testes direcionados da implementação. As três URLs de conexão foram fixadas no `spaw_test` descartável em loopback, porta 55445; o runner aplicou somente as três migrations existentes nesse banco. O ensaio incremental separado aplicou `init` e `user_avatar`, depois apenas `developer_follows`, preservando dados sintéticos e os seis CHECKs. O schema desse ensaio foi removido; o cluster PostgreSQL descartável foi encerrado após a validação.
+
+O coordenador validou instalação limpa por `npm ci --include=dev`, geração/validação Prisma e build em diretório temporário sem `.env`, além do Blueprint contra o schema oficial do Render. A validação real de `npm start` em produção local, porta 48579, passou 12 verificações de leitura e 52 de escrita do roteiro (incluindo o resumo final). Restaram somente duas contas sintéticas locais; jogos, publicações, comentários e follows criados foram removidos. Swagger retornou 404; preflights PATCH/PUT aceitaram as origens Next.js local e Vercel configuradas. RAWG sem chave retornou 503 sanitizado, sem consultar o provedor.
+
+Na prova de falha real do banco local, `/health/ready` passou de 200 para 503 enquanto `/health` permaneceu 200; reiniciar o PostgreSQL restaurou a readiness a 200. `SIGTERM` encerrou a aplicação em menos de cinco segundos, fechou a porta e liberou suas conexões PostgreSQL. O término do processo npm com 143 correspondeu ao sinal enviado.
+
+RAWG e Cloudinary reais **não foram revalidados** nesta auditoria. Não houve acesso ao Neon, migration remota ou deploy. A aprovação local não comprova o estado do schema no Neon, a topologia de proxy do Render ou o serviço publicado. Seguem [pendências classificadas](integration-audit.md#pendências) e [passos de publicação](render.md).
+
+Os três commits de código/testes foram preparados após a aprovação do QA. O push dos três commits foi concluído em `origin/feature/final-integration-audit` (`aebb6e9`); novo fetch confirmou três commits à frente e nenhum atrás da `main` remota. O [PR #10](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/10) foi aberto para `main`; acompanhe o [CI do PR](https://github.com/joaoguiilhermeJ/GAMEIDEIABACKEND/pull/10/checks), ainda sem conclusão registrada. Não houve merge nem deploy.
 
 ## Preparação para publicação das etapas 3.8 e 3.9
 
@@ -44,7 +71,7 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 
 ## Implementado no checkout
 
-- `GET /api/v1/health` retorna `{"status":"ok"}` e verifica liveness do processo. Swagger é configurado em `/api/v1/docs` no ambiente de desenvolvimento.
+- `GET /api/v1/health` verifica liveness do processo; `GET /api/v1/health/ready` verifica também a conexão PostgreSQL e é o health check do Render. Swagger é configurado em `/api/v1/docs` somente no ambiente de desenvolvimento.
 - `GET /api/v1/games/search?q=minecraft` consulta a [RAWG](rawg.md) sem persistência. A primeira página traz até dez itens. O [catálogo local](games.md) oferece CRUD de jogos próprios, consulta pública paginada e resolução RAWG sob demanda para reutilização por publicações.
 - O [módulo de publicações — etapa 3.6](posts.md) oferece criação de IDEA/UPDATE/COMPLAINT, feed e detalhes públicos, consulta de publicações próprias e edição/exclusão por autor. Reutiliza o resolver RAWG da etapa 3.5, com filtros de categoria, gênero e jogo, ordenação por data/curtidas e contagens de interações.
 - O [módulo de interações — etapa 3.7](interactions.md) oferece comentários paginados e curtidas idempotentes, com estado por conta e contagens reais.
@@ -52,7 +79,7 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
 - `GET /api/v1/auth/me` exige um JWT Bearer e retorna somente `id`, `name`, `email` e `role` da conta atual.
-- O módulo `developers` permite criar, consultar e editar o [próprio perfil](REQUIREMENTS.md#perfil-de-desenvolvedor). A criação promove a conta a `DEVELOPER`.
+- O módulo `developers` permite criar, consultar e editar o [próprio perfil](REQUIREMENTS.md#perfil-de-desenvolvedor), além de listar e consultar [perfis públicos](REQUIREMENTS.md#descoberta-pública-de-desenvolvedores). A criação promove a conta a `DEVELOPER`.
 - O schema atual define oito tabelas com chaves, relações e restrições descritas no [guia de banco](database.md), incluindo `developer_follows`. As três migrations foram verificadas em PostgreSQL local dedicado nesta recuperação.
 - O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados, integrado ao `AvatarsModule`. A foto pessoal tem rotas e substituição concorrente ativas; logo e capa permanecem planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
