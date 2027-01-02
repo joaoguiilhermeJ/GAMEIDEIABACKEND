@@ -1,6 +1,29 @@
 # Estado atual
 
-Verificação mais recente em 31 de dezembro de 2026 na branch `feature/final-integration-audit`, criada de `origin/main` (`71b168b`) após fetch sem divergência. O checkout estava limpo antes da tarefa. Os registros anteriores abaixo preservam a evidência histórica de cada etapa.
+Verificação mais recente em 2 de janeiro de 2027 na branch `feature/password-recovery`, criada de `origin/main` (`7e339e5`). Código e testes verificados em `bdcaf81`. O checkout estava limpo antes da tarefa. Os registros anteriores abaixo preservam a evidência histórica de cada etapa.
+
+## Recuperação de senha — etapa 1 — 02/01/2027
+
+**Estrutura aprovada localmente; entrega real de e-mail pendente da etapa 2.** Implementados os [contratos de recuperação](password-recovery.md), token de 256 bits persistido somente como SHA-256, validade de 15 minutos, substituição e consumo único concorrente. O reset usa Argon2id e revoga JWTs anteriores pela versão de sessão, na mesma transação. O provider padrão retorna `503` para qualquer e-mail válido antes de consultar a conta; simulação de entrega existe somente nos testes. Revisão independente e auditoria defensiva aprovaram a versão sem achados impeditivos.
+
+Com Node **22.22.2**, passaram:
+
+| Comando                                                                                     | Evidência                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run test:coverage`                                                                     | 151 unitários em 18 suítes; 88,59% das linhas e 87,88% dos statements. Executa `test:unit`. |
+| `npm run test:e2e`                                                                          | 221 testes HTTP em 14 suítes.                                                               |
+| `npm run test:integration`                                                                  | 48 testes em 13 suítes, PostgreSQL real e runner oficial.                                   |
+| `npm run test:smoke-script`                                                                 | 2 testes.                                                                                   |
+| `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check`                | Aprovados.                                                                                  |
+| `npm run prisma:validate`, `npm run prisma:generate`                                        | Schema válido e Client 7.10.1 gerado.                                                       |
+| `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | Sem divergência entre banco local e schema.                                                 |
+| `git diff origin/main --check`                                                              | Aprovado, incluindo arquivos novos.                                                         |
+
+São **422 testes distintos**, sem somar execuções direcionadas ou repetidas. A cobertura de linhas de `PasswordRecoveryService` foi de 97,77%; a de `JwtAuthGuard`, 100%. As integrações comprovam troca real de senha, rejeição da senha antiga, revogação de JWTs atuais e legados, solicitações e resets concorrentes, expiração durante o hash, rollback e limpeza condicional após falha de entrega. O caso HTTP em produção mantém o provider padrão e comprova `503` uniforme sem consulta à conta.
+
+Todas as conexões foram fixadas no `spaw_test` descartável em loopback, porta 55447, PostgreSQL **18.6**. O ensaio incremental aplicou somente `20270102000000_password_recovery` sobre as três migrations anteriores, preservando usuário e foto sintéticos, versão inicial zero e os seis CHECKs. Após remover apenas uma linha em branco extra da migration, a versão final `bdcaf81` recebeu nova instalação das quatro migrations em banco vazio e repetiu os 48 testes pelo runner oficial, com sucesso. A conferência do QA registrou zero usuários e tokens residuais; o cluster foi encerrado após a validação. O ajuste de Prettier em um teste também foi somente de formatação, sem mudança semântica.
+
+O [ADR 005](architecture/decisions/005-recuperacao-senha.md) registra os bloqueios por conta e a versão de sessão. Os limites de requisição são locais à instância; entrega assíncrona, proteção distribuída e tratamento operacional do provedor ficam para a próxima etapa. Não houve alteração de `.env`, front-end ou DER, acesso ao Neon, integração de serviços externos de e-mail ou deploy.
 
 ## Auditoria final e preparação para integração — 31/12/2026
 
@@ -78,9 +101,10 @@ Com `npm start` em produção local na porta 48579 e URL PostgreSQL fictícia, a
 - Configuração de ambiente, Helmet, CORS por origem configurada, validação de entradas, filtro de erros e rate limit global estão ligados à aplicação. Há um tipo compartilhado para respostas paginadas.
 - `POST /api/v1/auth/register` cria um `PLAYER` com e-mail normalizado e hash Argon2id. Veja o [contrato de cadastro](../README.md#cadastro-de-usuários).
 - `POST /api/v1/auth/login` verifica a senha com Argon2id e emite JWT HS256 com validade de 15 minutos.
+- A [recuperação de senha](password-recovery.md) oferece solicitação e reset com tokens de uso único e revogação de sessões; solicitar permanece indisponível (`503`) até a integração de um provedor real.
 - `GET /api/v1/auth/me` exige um JWT Bearer e retorna somente `id`, `name`, `email` e `role` da conta atual.
 - O módulo `developers` permite criar, consultar e editar o [próprio perfil](REQUIREMENTS.md#perfil-de-desenvolvedor), além de listar e consultar [perfis públicos](REQUIREMENTS.md#descoberta-pública-de-desenvolvedores). A criação promove a conta a `DEVELOPER`.
-- O schema atual define oito tabelas com chaves, relações e restrições descritas no [guia de banco](database.md), incluindo `developer_follows`. As três migrations foram verificadas em PostgreSQL local dedicado nesta recuperação.
+- O schema atual define nove tabelas com chaves, relações e restrições descritas no [guia de banco](database.md), incluindo `developer_follows` e `password_recovery_tokens`. As quatro migrations foram verificadas em PostgreSQL local dedicado.
 - O `StorageModule` fornece upload e exclusão por identificador do namespace e da finalidade esperados, integrado ao `AvatarsModule`. A foto pessoal tem rotas e substituição concorrente ativas; logo e capa permanecem planejadas.
 - O checkout inclui testes unitários de saúde, ambiente, senha e armazenamento com mocks, E2E de saúde e comportamento HTTP e integração de relações e restrições do banco.
 

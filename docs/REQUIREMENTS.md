@@ -18,6 +18,10 @@ A seção 3 de _Spaw Ideias.pdf_, consultada na pasta vizinha `Arquivos Spaw Ide
 | Recomendação           | Recomendar conteúdo por preferências declaradas no perfil, conforme o objetivo acadêmico.                                                                                                                            | Objetivo do PDF. Preferências e contratos ainda precisam ser definidos.                                                                                             |
 | Ideias repetidas       | Testar o envio de ideias repetidas e verificar o redirecionamento previsto no PDF.                                                                                                                                   | Objetivo do PDF. Critério de similaridade e fluxo de redirecionamento ainda precisam ser definidos.                                                                 |
 
+## Recuperação de senha — etapa 1
+
+`POST /api/v1/auth/forgot-password` recebe apenas `email`; `POST /api/v1/auth/reset-password` recebe apenas `token` e `newPassword` (15–128 caracteres). Tokens de 256 bits são armazenados somente como hash, expiram em 15 minutos, têm uso único e são substituídos por nova solicitação aceita. O reset troca a senha com Argon2id e revoga os JWTs anteriores atomicamente. Há limites por IP e por e-mail, respostas genéricas e proteção de logs. Sem provedor real, a solicitação retorna `503` consistente antes de consultar a conta; a simulação existe apenas nos testes. A integração Resend pertence à próxima etapa. Consulte os [contratos e limites](password-recovery.md).
+
 ## Perfil de desenvolvedor
 
 As três rotas exigem JWT Bearer válido (`401` em caso de falha). A identidade autenticada determina a propriedade. O desenvolvedor mantém acesso às funções de jogador e não recebe privilégios administrativos.

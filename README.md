@@ -10,6 +10,7 @@ Back-end NestJS do protótipo acadêmico Spaw Ideias.
 - [Diagramas](docs/diagrams/README.md)
 - [Publicação no Render com Neon](docs/render.md)
 - [Auditoria e integração com o front-end](docs/integration-audit.md)
+- [Recuperação de senha — etapa 1](docs/password-recovery.md)
 
 ## PostgreSQL local
 
@@ -28,6 +29,10 @@ Envie `POST /api/v1/auth/register` com `Content-Type: application/json`. A rota 
 A resposta `201 Created` contém apenas `id`, `name`, `email` e `role`. O papel é sempre `PLAYER`. O cadastro não emite token.
 
 Dados inválidos ou campos extras, inclusive `role`, resultam em `400`. Um e-mail já cadastrado após normalização gera `409`. O cadastro aceita até dez tentativas por minuto por IP e instância; exceder a cota gera `429`. Hash e verificação de senha compartilham capacidade de duas operações simultâneas por instância; excesso temporário gera `503`, sem reduzir os parâmetros do Argon2id. Falhas internas geram `500` sem detalhes técnicos. Os erros incluem `statusCode` e `message`. Erros de validação também incluem `details` com códigos por campo.
+
+## Recuperação de senha
+
+O back-end oferece `POST /api/v1/auth/forgot-password` e `POST /api/v1/auth/reset-password`, com token de uso único e revogação dos JWTs anteriores. Nesta etapa, a solicitação retorna `503` em qualquer ambiente porque não há provedor real de e-mail. Consulte os [contratos e as pendências para integrar o Resend](docs/password-recovery.md).
 
 ## Pesquisa de jogos
 

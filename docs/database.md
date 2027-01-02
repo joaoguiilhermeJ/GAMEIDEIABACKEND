@@ -1,6 +1,6 @@
 # Banco de dados
 
-O schema utiliza UUID nativo e timestamps com fuso. Nomes físicos seguem snake_case. O modelo é composto por `users`, `developer_profiles`, `games`, `posts`, `comments`, `post_likes`, `comment_likes` e `developer_follows`. Perfis são opcionais para o usuário, com chave primária e estrangeira compartilhada. Campos descritivos complementares de perfil e jogo são opcionais.
+O schema utiliza UUID nativo e timestamps com fuso. Nomes físicos seguem snake_case. O modelo é composto por nove tabelas: `users`, `developer_profiles`, `games`, `posts`, `comments`, `post_likes`, `comment_likes`, `developer_follows` e `password_recovery_tokens`. Perfis são opcionais para o usuário, com chave primária e estrangeira compartilhada. Campos descritivos complementares de perfil e jogo são opcionais.
 
 A migration aplica unicidade de e-mail, unicidade do par de identificadores externos e chaves compostas para curtidas. Referências externas exigem os dois identificadores preenchidos ou ambos ausentes. Publicações exigem categoria, título e conteúdo. Uma IDEA sem jogo exige gênero. UPDATE e COMPLAINT exigem jogo. Toda publicação com jogo deriva o gênero do catálogo e mantém `posts.genre` nulo. Contagens usam relações.
 
@@ -17,6 +17,12 @@ A integração das etapas 3.5/3.6 já versionou a migration incremental `2026122
 ## Seguir desenvolvedores
 
 A migration recuperada `20261229000100_developer_follows` acrescenta a tabela `developer_follows`, com chave composta `(follower_id, developer_id)`, `created_at`, FKs para `users` e `developer_profiles` e exclusão em cascata. O CHECK manual `developer_follows_not_self` impede seguir a própria conta. Índices por origem/destino, data e ID apoiam a paginação. O schema expõe `DeveloperFollow`, `User.following` e `DeveloperProfile.followers`; os CHECKs anteriores foram preservados. A recuperação foi validada somente em PostgreSQL local descartável, sem aplicar migrations no Neon. O [índice dos diagramas](diagrams/README.md) registra a diferença em relação ao DER de referência preservado.
+
+## Recuperação de senha
+
+A migration incremental `20270102000000_password_recovery` adiciona `users.session_version` inteiro, obrigatório e com padrão zero, e a tabela `password_recovery_tokens`. Sua chave primária `user_id` também é FK para `users`, com exclusão em cascata; `token_hash` é SHA-256 hexadecimal único (`CHAR(64)`), acompanhado de `created_at` e `expires_at`. Um índice em `expires_at` apoia consultas por expiração. São quatro migrations no histórico atual; todas as tabelas e os seis CHECKs anteriores foram preservados.
+
+Solicitação e reset bloqueiam a linha da conta com `SELECT ... FOR UPDATE` parametrizado. A solicitação substitui o único token da conta; o reset revalida hash e expiração e remove o token junto com a troca de senha e o incremento da versão na mesma transação. A validação incremental preservou dados sintéticos e foto existentes; a instalação do zero e as integrações passaram somente em `spaw_test` local descartável. Nenhuma migration foi aplicada no Neon. Veja o [contrato](password-recovery.md) e o [ADR 005](architecture/decisions/005-recuperacao-senha.md).
 
 ## PostgreSQL local
 
