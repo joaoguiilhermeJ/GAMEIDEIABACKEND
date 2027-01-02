@@ -12,7 +12,12 @@ import { RawgResolver } from '../src/modules/games/rawg.resolver';
 
 const path = '/api/v1/posts';
 const id = randomUUID();
-const user = { id: randomUUID(), name: 'Ana', role: 'PLAYER' };
+const user = {
+  id: randomUUID(),
+  name: 'Ana',
+  sessionVersion: 0,
+  role: 'PLAYER',
+};
 const secret = randomBytes(32).toString('hex');
 const bearer =
   'Bearer ' +

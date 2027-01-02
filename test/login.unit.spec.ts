@@ -5,7 +5,11 @@ import { LoginService } from '../src/modules/auth/login.service';
 import { PasswordService } from '../src/modules/auth/password.service';
 
 const input = { email: ' ANA@example.org ', password: ' senha com espaços ' };
-const account = { id: 'user-id', passwordHash: 'valor armazenado' };
+const account = {
+  id: 'user-id',
+  passwordHash: 'valor armazenado',
+  sessionVersion: 0,
+};
 
 async function setup() {
   const findUnique = jest.fn();
@@ -27,7 +31,7 @@ async function setup() {
   return { service, findUnique, hash, verify, sign };
 }
 
-it('consulta somente id e hash e assina apenas o sub obtido do banco', async () => {
+it('consulta id, hash e versão e assina a sessão obtida do banco', async () => {
   const { service, findUnique, verify, sign } = await setup();
   findUnique.mockResolvedValueOnce(account);
   verify.mockResolvedValueOnce(true);
@@ -40,10 +44,13 @@ it('consulta somente id e hash e assina apenas o sub obtido do banco', async () 
   });
   expect(findUnique).toHaveBeenCalledWith({
     where: { email: 'ana@example.org' },
-    select: { id: true, passwordHash: true },
+    select: { id: true, passwordHash: true, sessionVersion: true },
   });
   expect(verify).toHaveBeenCalledWith(account.passwordHash, input.password);
-  expect(sign).toHaveBeenCalledWith({ sub: account.id });
+  expect(sign).toHaveBeenCalledWith({
+    sub: account.id,
+    sv: account.sessionVersion,
+  });
 });
 
 it('faz uma verificação por tentativa e recusa conta ausente mesmo quando o hash fictício confere', async () => {
@@ -71,4 +78,16 @@ it('interrompe o login sem assinar um token quando a consulta falha', async () =
   await expect(service.login(input)).rejects.toBe(error);
   expect(verify).not.toHaveBeenCalled();
   expect(sign).not.toHaveBeenCalled();
+});
+
+it('assina a versão lida junto ao hash mesmo quando a senha muda durante a verificação', async () => {
+  const { service, findUnique, verify, sign } = await setup();
+  findUnique.mockResolvedValueOnce({ ...account, sessionVersion: 3 });
+  verify.mockImplementationOnce(async () => {
+    findUnique.mockResolvedValue({ ...account, sessionVersion: 4 });
+    return true;
+  });
+  await service.login(input);
+  expect(findUnique).toHaveBeenCalledTimes(1);
+  expect(sign).toHaveBeenCalledWith({ sub: account.id, sv: 3 });
 });

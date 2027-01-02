@@ -34,11 +34,21 @@ it('atribui a identidade atual do banco após verificar o Bearer', async () => {
     email: 'ana@example.org',
     role: 'DEVELOPER',
   };
-  findUnique.mockResolvedValue({ ...user, passwordHash: 'privado' });
+  findUnique.mockResolvedValue({
+    ...user,
+    passwordHash: 'privado',
+    sessionVersion: 0,
+  });
   await expect(authenticate()).resolves.toBe(true);
   expect(findUnique).toHaveBeenCalledWith({
     where: { id: sub },
-    select: { id: true, name: true, email: true, role: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      sessionVersion: true,
+    },
   });
   expect(request).toHaveProperty('user', user);
 });
@@ -77,4 +87,44 @@ it('distingue conta ausente de falha de persistência', async () => {
   findUnique.mockResolvedValueOnce(null).mockRejectedValueOnce(error);
   await expect(authenticate()).rejects.toBeInstanceOf(UnauthorizedException);
   await expect(authenticate()).rejects.toBe(error);
+});
+
+it.each([-1, 0.5, '0', null, Number.MAX_SAFE_INTEGER + 1])(
+  'rejeita versão de sessão inválida antes do banco (caso %#)',
+  async (sv) => {
+    const { authenticate, findUnique } = setup(
+      'Bearer ' + jwt.sign({ ...claims, sv }),
+    );
+    await expect(authenticate()).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(findUnique).not.toHaveBeenCalled();
+  },
+);
+
+it('aceita a versão atual, revoga versões antigas e nunca expõe a versão na identidade', async () => {
+  const { authenticate, findUnique, request } = setup(
+    'Bearer ' + jwt.sign({ ...claims, sv: 2 }),
+  );
+  findUnique.mockResolvedValueOnce({
+    id: sub,
+    role: 'PLAYER',
+    sessionVersion: 2,
+  });
+  await expect(authenticate()).resolves.toBe(true);
+  expect(request).toHaveProperty('user', { id: sub, role: 'PLAYER' });
+  findUnique.mockResolvedValueOnce({
+    id: sub,
+    role: 'PLAYER',
+    sessionVersion: 3,
+  });
+  await expect(authenticate()).rejects.toBeInstanceOf(UnauthorizedException);
+});
+
+it('JWT legado sem versão é rejeitado após a primeira redefinição', async () => {
+  const { authenticate, findUnique } = setup(bearer);
+  findUnique.mockResolvedValueOnce({
+    id: sub,
+    role: 'PLAYER',
+    sessionVersion: 1,
+  });
+  await expect(authenticate()).rejects.toBeInstanceOf(UnauthorizedException);
 });

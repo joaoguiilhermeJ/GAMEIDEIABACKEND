@@ -19,7 +19,9 @@ const actions = {
   followers: jest.fn().mockResolvedValue({ items: [] }),
   change: jest.fn().mockResolvedValue({ following: true, followers: 1 }),
 };
-const currentUser = jest.fn().mockResolvedValue({ id: actor, role: 'PLAYER' });
+const currentUser = jest
+  .fn()
+  .mockResolvedValue({ id: actor, role: 'PLAYER', sessionVersion: 0 });
 let app: INestApplication;
 const previous = process.env;
 beforeAll(async () => {

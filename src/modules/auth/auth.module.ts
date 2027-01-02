@@ -8,6 +8,12 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { ACCESS_TOKEN_TTL_SECONDS, LoginService } from './login.service';
 import { RegisterService } from './register.service';
 import { PasswordService } from './password.service';
+import { PasswordRecoveryService } from './password-recovery.service';
+import { RecoveryRequestLimiter } from './recovery-request-limiter';
+import {
+  RECOVERY_MESSAGE_DELIVERY,
+  UnavailableRecoveryMessageDelivery,
+} from './recovery-message-delivery';
 
 @Module({
   imports: [
@@ -25,7 +31,18 @@ import { PasswordService } from './password.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [PasswordService, RegisterService, LoginService, JwtAuthGuard],
+  providers: [
+    PasswordService,
+    RegisterService,
+    LoginService,
+    JwtAuthGuard,
+    PasswordRecoveryService,
+    RecoveryRequestLimiter,
+    {
+      provide: RECOVERY_MESSAGE_DELIVERY,
+      useClass: UnavailableRecoveryMessageDelivery,
+    },
+  ],
   exports: [JwtModule, PasswordService, JwtAuthGuard],
 })
 export class AuthModule {}

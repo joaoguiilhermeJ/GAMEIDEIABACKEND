@@ -16,6 +16,7 @@ const bearer =
   new JwtService({ secret }).sign({ sub: actor }, { expiresIn: 900 });
 const user = {
   id: actor,
+  sessionVersion: 0,
   role: 'PLAYER',
   avatarUrl: null,
   avatarPublicId: null,

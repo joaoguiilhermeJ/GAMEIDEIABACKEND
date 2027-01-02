@@ -31,28 +31,40 @@ export class JwtAuthGuard implements CanActivate {
     const token = /^Bearer (\S+)$/i.exec(headers[0])?.[1];
     if (!token) throw new UnauthorizedException();
 
-    const subject = await this.verifySubject(token);
+    const { sub, sessionVersion } = await this.verifySubject(token);
     const user = await this.prisma.user.findUnique({
-      where: { id: subject },
-      select: { id: true, name: true, email: true, role: true },
+      where: { id: sub },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        sessionVersion: true,
+      },
     });
-    if (!user) throw new UnauthorizedException();
+    if (!user || user.sessionVersion !== sessionVersion)
+      throw new UnauthorizedException();
 
     const { id, name, email, role } = user;
     request.user = { id, name, email, role };
     return true;
   }
 
-  private async verifySubject(token: string): Promise<string> {
+  private async verifySubject(
+    token: string,
+  ): Promise<{ sub: string; sessionVersion: number }> {
     let claims: Record<string, unknown>;
     try {
       claims = await this.jwt.verifyAsync<Record<string, unknown>>(token);
     } catch {
       throw new UnauthorizedException();
     }
-    const { sub, iat, exp } = claims;
+    const { sub, iat, exp, sv } = claims;
+    const hasVersion = Object.hasOwn(claims, 'sv');
     if (
-      Object.keys(claims).length !== 3 ||
+      Object.keys(claims).length !== (hasVersion ? 4 : 3) ||
+      (hasVersion &&
+        (typeof sv !== 'number' || !Number.isSafeInteger(sv) || sv < 0)) ||
       typeof sub !== 'string' ||
       !isUUID(sub, '4') ||
       typeof iat !== 'number' ||
@@ -62,6 +74,7 @@ export class JwtAuthGuard implements CanActivate {
     ) {
       throw new UnauthorizedException();
     }
-    return sub;
+    // Legacy JWTs remain valid only until the first password reset (version 0).
+    return { sub, sessionVersion: hasVersion ? (sv as number) : 0 };
   }
 }

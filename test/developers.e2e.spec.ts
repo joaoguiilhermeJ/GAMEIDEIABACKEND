@@ -13,6 +13,7 @@ const me = path + '/me';
 const create = path + '/profile';
 const user = {
   id: randomUUID(),
+  sessionVersion: 0,
   name: 'Ana',
   email: 'ana@example.org',
   role: 'PLAYER',
