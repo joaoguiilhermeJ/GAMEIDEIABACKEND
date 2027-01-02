@@ -17,7 +17,9 @@ const bearer =
   'Bearer ' +
   new JwtService({ secret }).sign({ sub: actor }, { expiresIn: 900 });
 const account = {
-  findUnique: jest.fn().mockResolvedValue({ id: actor, role: 'PLAYER' }),
+  findUnique: jest
+    .fn()
+    .mockResolvedValue({ id: actor, role: 'PLAYER', sessionVersion: 0 }),
 };
 const expired =
   'Bearer ' +
@@ -150,7 +152,11 @@ it('protege todas as mutações contra JWT inválido/expirado e conta removida',
 });
 
 it.each(['PLAYER', 'DEVELOPER'])('permite interações para %s', async (role) => {
-  account.findUnique.mockResolvedValueOnce({ id: actor, role });
+  account.findUnique.mockResolvedValueOnce({
+    id: actor,
+    role,
+    sessionVersion: 0,
+  });
   await api()
     .put(post + '/like')
     .set('Authorization', bearer)

@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiOkResponse,
+  ApiNoContentResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -23,6 +24,12 @@ import { LoginDto, LoginResponseDto } from './login.dto';
 import { LoginService } from './login.service';
 import { RegisterDto, RegisteredUserDto } from './register.dto';
 import { RegisterService } from './register.service';
+import {
+  ForgotPasswordDto,
+  ForgotPasswordResponseDto,
+  ResetPasswordDto,
+} from './password-recovery.dto';
+import { PasswordRecoveryService } from './password-recovery.service';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -30,7 +37,66 @@ export class AuthController {
   constructor(
     private readonly registration: RegisterService,
     private readonly authentication: LoginService,
+    private readonly recovery: PasswordRecoveryService,
   ) {}
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Solicita recuperação de senha',
+    description:
+      'Resposta genérica para qualquer e-mail válido. Sem provedor de entrega configurado, retorna 503 antes de consultar a conta. Limite adicional de três solicitações por e-mail a cada 15 minutos por instância, com supressão silenciosa.',
+  })
+  @ApiOkResponse({ type: ForgotPasswordResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'E-mail inválido, ausente ou campos extras.',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Limite de cinco solicitações por minuto por IP e instância.',
+  })
+  @ApiResponse({
+    status: 503,
+    description:
+      'Entrega de recuperação indisponível ou capacidade temporária excedida.',
+  })
+  forgotPassword(
+    @Body() input: ForgotPasswordDto,
+  ): Promise<ForgotPasswordResponseDto> {
+    return this.recovery.forgotPassword(input);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Redefine a senha com token de uso único',
+    description:
+      'Token de 256 bits válido por 15 minutos. A redefinição consome o token e revoga os JWTs anteriores atomicamente. Um novo login é necessário.',
+  })
+  @ApiNoContentResponse({
+    description: 'Senha redefinida; sessões anteriores revogadas.',
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Entrada inválida ou token inválido, expirado, substituído ou já consumido.',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Limite de dez tentativas por minuto por IP e instância.',
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'Capacidade temporária de geração de hash excedida.',
+  })
+  resetPassword(@Body() input: ResetPasswordDto): Promise<void> {
+    return this.recovery.resetPassword(input);
+  }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)

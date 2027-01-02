@@ -49,8 +49,8 @@ describe('GET /api/v1/auth/me', () => {
     process.env = previousEnv;
   });
 
-  it('consulta somente a identidade assinada e os quatro campos públicos', async () => {
-    findUnique.mockResolvedValueOnce(user);
+  it('consulta a sessão assinada e retorna somente os quatro campos públicos', async () => {
+    findUnique.mockResolvedValueOnce({ ...user, sessionVersion: 0 });
     const other = randomUUID();
     await request(app.getHttpServer())
       .get(path)
@@ -63,7 +63,13 @@ describe('GET /api/v1/auth/me', () => {
     expect(findUnique).toHaveBeenCalledTimes(1);
     expect(findUnique).toHaveBeenCalledWith({
       where: { id: user.id },
-      select: { id: true, name: true, email: true, role: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        sessionVersion: true,
+      },
     });
   });
 

@@ -30,7 +30,7 @@ export class LoginService implements OnModuleInit {
   async login(input: LoginDto): Promise<LoginResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { email: input.email.trim().toLowerCase() },
-      select: { id: true, passwordHash: true },
+      select: { id: true, passwordHash: true, sessionVersion: true },
     });
     const valid = await this.passwords.verify(
       user?.passwordHash ?? this.dummyHash,
@@ -39,7 +39,10 @@ export class LoginService implements OnModuleInit {
     if (!user || !valid) throw new UnauthorizedException();
 
     return {
-      accessToken: await this.jwt.signAsync({ sub: user.id }),
+      accessToken: await this.jwt.signAsync({
+        sub: user.id,
+        sv: user.sessionVersion,
+      }),
       tokenType: 'Bearer',
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
     };

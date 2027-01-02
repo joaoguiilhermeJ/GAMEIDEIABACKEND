@@ -10,7 +10,12 @@ import { Prisma } from '../src/generated/prisma/client';
 
 const path = '/api/v1/games';
 const id = randomUUID();
-const user = { id: randomUUID(), name: 'Ana', role: 'DEVELOPER' };
+const user = {
+  id: randomUUID(),
+  name: 'Ana',
+  sessionVersion: 0,
+  role: 'DEVELOPER',
+};
 const account = { findUnique: jest.fn().mockResolvedValue(user) };
 const game = {
   create: jest.fn(),

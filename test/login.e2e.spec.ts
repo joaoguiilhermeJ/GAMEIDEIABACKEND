@@ -15,7 +15,7 @@ const input = {
   password: ' frase de teste com espaços ',
 };
 const findUnique = jest.fn();
-const user = { id: randomUUID(), passwordHash: '' };
+const user = { id: randomUUID(), passwordHash: '', sessionVersion: 0 };
 
 describe('POST /api/v1/auth/login', () => {
   let app: INestApplication;
@@ -63,7 +63,7 @@ describe('POST /api/v1/auth/login', () => {
     expect(log).not.toHaveBeenCalled();
     expect(findUnique).toHaveBeenCalledWith({
       where: { email: 'ana@example.org' },
-      select: { id: true, passwordHash: true },
+      select: { id: true, passwordHash: true, sessionVersion: true },
     });
     expect(Object.keys(body).sort()).toEqual([
       'accessToken',
@@ -79,7 +79,7 @@ describe('POST /api/v1/auth/login', () => {
     const claims = jwt.verify<{ sub: string; iat: number; exp: number }>(
       body.accessToken,
     );
-    expect(Object.keys(claims).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(Object.keys(claims).sort()).toEqual(['exp', 'iat', 'sub', 'sv']);
     expect(claims.sub).toBe(user.id);
     expect(claims.iat).toBeGreaterThanOrEqual(start);
     expect(claims.iat).toBeLessThanOrEqual(Math.floor(Date.now() / 1000));

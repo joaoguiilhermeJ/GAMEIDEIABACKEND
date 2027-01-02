@@ -20,22 +20,35 @@ enum PostCategory {
 }
 
 model User {
-  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name             String
-  email            String            @unique
-  passwordHash     String            @map("password_hash")
+  email            String                 @unique
+  passwordHash     String                 @map("password_hash")
+  sessionVersion   Int                    @default(0) @map("session_version")
   role             UserRole
-  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  avatarUrl        String?           @map("avatar_url")
-  avatarPublicId   String?           @map("avatar_public_id")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  avatarUrl        String?                @map("avatar_url")
+  avatarPublicId   String?                @map("avatar_public_id")
   developerProfile DeveloperProfile?
   posts            Post[]
   comments         Comment[]
   postLikes        PostLike[]
   commentLikes     CommentLike[]
   following        DeveloperFollow[]
+  passwordRecovery PasswordRecoveryToken?
 
   @@map("users")
+}
+
+model PasswordRecoveryToken {
+  userId    String   @id @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("password_recovery_tokens")
 }
 
 model DeveloperProfile {
